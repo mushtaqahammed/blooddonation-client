@@ -1,10 +1,18 @@
+import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 
 import "./globals.css"
+import { Navbar } from "@/components/navbar"
 import { ThemeProvider } from "@/components/theme-provider"
 import { cn } from "@/lib/utils";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'})
+
+export const metadata: Metadata = {
+  title: "LifeDrop | Blood Donation",
+  description:
+    "LifeDrop connects blood donors with donation requests in their community.",
+}
 
 const fontMono = Geist_Mono({
   subsets: ["latin"],
@@ -23,7 +31,10 @@ export default function RootLayout({
       className={cn("antialiased", fontMono.variable, "font-sans", geist.variable)}
     >
       <body>
-        <ThemeProvider>{children}</ThemeProvider>
+        <ThemeProvider>
+          <Navbar />
+          {children}
+        </ThemeProvider>
       </body>
     </html>
   )
