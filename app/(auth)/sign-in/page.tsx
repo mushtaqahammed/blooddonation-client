@@ -8,6 +8,7 @@ import { ArrowRight, LockKeyhole, LogIn, Mail } from "lucide-react"
 import { AuthField } from "@/components/auth/auth-field"
 import { Button } from "@/components/ui/button"
 import { signIn } from "@/lib/auth-client"
+import { isUserRole } from "@/lib/roles"
 
 type AuthErrorLike = {
   code?: string
@@ -46,7 +47,7 @@ function getRedirectPath() {
     return requested
   }
 
-  return "/"
+  return null
 }
 
 const SignInPage = () => {
@@ -94,7 +95,18 @@ const SignInPage = () => {
         return
       }
 
-      const redirectTo = getRedirectPath()
+      const requestedPath = getRedirectPath()
+      const userRole = (
+        signInData.user as { role?: unknown } | undefined
+      )?.role
+      const roleHome = isUserRole(userRole)
+        ? `/dashboard/${userRole}`
+        : "/dashboard"
+      const redirectTo =
+        requestedPath && requestedPath !== "/" && requestedPath !== "/dashboard"
+          ? requestedPath
+          : roleHome
+
       router.push(redirectTo)
       router.refresh()
     } catch (error) {

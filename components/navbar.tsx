@@ -17,16 +17,32 @@ import {
 
 import { UserAvatar, getDisplayName } from "@/components/user-avatar"
 import { buttonVariants } from "@/components/ui/button"
-import { authClient, signOut } from "@/lib/auth-client"
+import { signOut } from "@/lib/auth-client"
+import type { SessionUser } from "@/lib/api-types"
+import { isUserRole, type UserRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 
 export type NavbarUser = {
   name?: string | null
   email?: string | null
   image?: string | null
+  role?: string | null
 }
 
-type NavbarSession = typeof authClient.$Infer.Session
+function getRoleLinks(user: NavbarUser | null) {
+  const role: UserRole | null =
+    user && isUserRole(user.role) ? user.role : null
+
+  return {
+    role,
+    dashboardHref: role ? `/dashboard/${role}` : "/dashboard",
+    profileHref: role ? `/dashboard/${role}/profile` : "/dashboard",
+    canViewFunding: role === "admin" || role === "volunteer",
+    fundingHref: role ? `/dashboard/${role}/funding` : "/dashboard",
+  }
+}
+
+type NavbarSession = { user: SessionUser } | null
 
 export function Navbar({
   initialSession = null,
@@ -34,23 +50,14 @@ export function Navbar({
   initialSession?: NavbarSession | null
 }) {
   const router = useRouter()
-
-  // Hydrate the Better Auth client store with the server-fetched session so
-  // reloads render the signed-in user immediately without a loading flash.
-  authClient.hydrateSession(initialSession)
-
-  const {
-    data: session,
-    isPending,
-    isRefetching,
-  } = authClient.useSession()
   const [isSigningOut, setIsSigningOut] = React.useState(false)
 
-  const resolvedSession =
-    isPending && !isRefetching ? initialSession : session
-  const user = resolvedSession?.user ?? null
+  // The session comes from the server-rendered layout, so reloads render the
+  // signed-in user immediately without a client-side loading flash.
+  const user = initialSession?.user ?? null
   const isLoggedIn = Boolean(user)
-  const isSessionLoading = !user && isPending
+  const isSessionLoading = false
+  const roleLinks = getRoleLinks(user)
 
   async function handleSignOut() {
     if (isSigningOut) {
@@ -92,8 +99,8 @@ export function Navbar({
               className="flex items-center gap-0.5 lg:gap-1"
             >
               <DesktopNavLink href="/donation-requests" label="Donation Requests" />
-              {isLoggedIn ? (
-                <DesktopNavLink href="/funding" label="Funding" />
+              {isLoggedIn && roleLinks.canViewFunding ? (
+                <DesktopNavLink href={roleLinks.fundingHref} label="Funding" />
               ) : null}
             </nav>
 
@@ -103,6 +110,8 @@ export function Navbar({
               ) : isLoggedIn && user ? (
                 <UserMenu
                   user={user}
+                  dashboardHref={roleLinks.dashboardHref}
+                  profileHref={roleLinks.profileHref}
                   onSignOut={handleSignOut}
                   isSigningOut={isSigningOut}
                 />
@@ -116,6 +125,10 @@ export function Navbar({
             isLoggedIn={isLoggedIn}
             isSessionLoading={isSessionLoading}
             user={user}
+            dashboardHref={roleLinks.dashboardHref}
+            profileHref={roleLinks.profileHref}
+            canViewFunding={roleLinks.canViewFunding}
+            fundingHref={roleLinks.fundingHref}
             onSignOut={handleSignOut}
             isSigningOut={isSigningOut}
           />
@@ -253,10 +266,14 @@ function AuthLinks() {
 
 function UserMenu({
   user,
+  dashboardHref,
+  profileHref,
   onSignOut,
   isSigningOut,
 }: {
   user: NavbarUser
+  dashboardHref: string
+  profileHref: string
   onSignOut: () => Promise<void>
   isSigningOut: boolean
 }) {
@@ -309,7 +326,7 @@ function UserMenu({
         <div className="my-1.5 h-px bg-border" />
 
         <Link
-          href="/dashboard"
+          href={dashboardHref}
           onClick={closeMenu}
           className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:bg-red-50 focus-visible:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-300 dark:focus-visible:bg-red-950/40 dark:focus-visible:text-red-300"
         >
@@ -318,7 +335,7 @@ function UserMenu({
         </Link>
 
         <Link
-          href="/profile"
+          href={profileHref}
           onClick={closeMenu}
           className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:bg-red-50 focus-visible:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-300 dark:focus-visible:bg-red-950/40 dark:focus-visible:text-red-300"
         >
@@ -344,12 +361,20 @@ function MobileMenu({
   isLoggedIn,
   isSessionLoading,
   user,
+  dashboardHref,
+  profileHref,
+  canViewFunding,
+  fundingHref,
   onSignOut,
   isSigningOut,
 }: {
   isLoggedIn: boolean
   isSessionLoading: boolean
   user: NavbarUser | null
+  dashboardHref: string
+  profileHref: string
+  canViewFunding: boolean
+  fundingHref: string
   onSignOut: () => Promise<void>
   isSigningOut: boolean
 }) {
@@ -431,19 +456,21 @@ function MobileMenu({
             />
             {isLoggedIn ? (
               <>
+                {canViewFunding ? (
+                  <MobileNavLink
+                    href={fundingHref}
+                    label="Funding"
+                    onClick={closeMenu}
+                  />
+                ) : null}
                 <MobileNavLink
-                  href="/funding"
-                  label="Funding"
-                  onClick={closeMenu}
-                />
-                <MobileNavLink
-                  href="/dashboard"
+                  href={dashboardHref}
                   label="Dashboard"
                   icon={LayoutDashboard}
                   onClick={closeMenu}
                 />
                 <MobileNavLink
-                  href="/profile"
+                  href={profileHref}
                   label="Profile"
                   icon={UserRound}
                   onClick={closeMenu}

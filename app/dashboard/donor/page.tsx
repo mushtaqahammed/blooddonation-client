@@ -1,11 +1,10 @@
-import React from 'react';
+import { DonorHome } from "@/components/dashboard/donor-home"
+import { requireDashboardAccess } from "@/lib/auth-server"
+import { getDonorStats } from "@/lib/backend-data"
 
-const DonorDashboardPage = () => {
-  return (
-    <div>
-      
-    </div>
-  );
-};
+export default async function DonorDashboardPage() {
+  const user = await requireDashboardAccess("/dashboard/donor", ["donor"])
+  const stats = await getDonorStats()
 
-export default DonorDashboardPage;
+  return <DonorHome user={user} stats={stats} />
+}

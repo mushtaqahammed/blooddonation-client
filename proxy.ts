@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server"
-import { getSessionCookie } from "better-auth/cookies"
+
+import { AUTH_COOKIE_NAME } from "@/lib/api"
 
 const protectedRoutes = ["/dashboard", "/profile", "/funding"]
 
@@ -12,7 +13,7 @@ function isProtectedRoute(pathname: string) {
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
 
-  if (isProtectedRoute(pathname) && !getSessionCookie(request)) {
+  if (isProtectedRoute(pathname) && !request.cookies.get(AUTH_COOKIE_NAME)?.value) {
     const signInUrl = new URL("/sign-in", request.url)
     signInUrl.searchParams.set("redirect", `${pathname}${search}`)
     return NextResponse.redirect(signInUrl)

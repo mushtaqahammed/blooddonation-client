@@ -1,11 +1,10 @@
-import React from 'react';
+import { OverviewDashboard } from "@/components/dashboard/overview-dashboard"
+import { requireDashboardAccess } from "@/lib/auth-server"
+import { getOverviewStats } from "@/lib/backend-data"
 
-const VolunteerDashboardPage = () => {
-  return (
-    <div>
-      
-    </div>
-  );
-};
+export default async function VolunteerDashboardPage() {
+  const user = await requireDashboardAccess("/dashboard/volunteer", ["volunteer"])
+  const stats = await getOverviewStats()
 
-export default VolunteerDashboardPage;
+  return <OverviewDashboard user={user} stats={stats} />
+}

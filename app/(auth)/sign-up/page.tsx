@@ -22,6 +22,7 @@ import { AuthField } from "@/components/auth/auth-field"
 import { AuthSelectField } from "@/components/auth/auth-select-field"
 import { Button } from "@/components/ui/button"
 import { UserAvatar } from "@/components/user-avatar"
+import { apiUrl } from "@/lib/api"
 import { signUp } from "@/lib/auth-client"
 import { BLOOD_GROUPS, isBloodGroup } from "@/lib/blood-groups"
 import {
@@ -183,7 +184,7 @@ const SignUpPage = () => {
     const request = new XMLHttpRequest()
     uploadRequestRef.current = request
 
-    request.open("POST", "/api/uploads/profile-image")
+    request.open("POST", apiUrl("/api/uploads/profile-image"))
 
     request.upload.onprogress = (event) => {
       if (uploadRequestRef.current !== request) {
@@ -301,7 +302,7 @@ const SignUpPage = () => {
       email: String(formData.get("email") ?? "").trim().toLowerCase(),
       password: String(formData.get("password") ?? ""),
       confirmPassword: String(formData.get("confirmPassword") ?? ""),
-      callbackURL: "/",
+      callbackURL: "/dashboard",
     }
 
     if (!data.name) {
@@ -363,7 +364,6 @@ const SignUpPage = () => {
         bloodGroup,
         district: districtId,
         upazila: upazilaId,
-        callbackURL: data.callbackURL,
       })
 
       if (error) {
@@ -374,37 +374,6 @@ const SignUpPage = () => {
       if (!signUpData) {
         setErrorMessage("Unable to create your account. Please try again.")
         return
-      }
-
-      try {
-        const tokenResponse = await fetch("/api/auth/token", {
-          method: "GET",
-          credentials: "include",
-          cache: "no-store",
-        })
-
-        if (!tokenResponse.ok) {
-          console.error(
-            "Sign-up succeeded, but generating the JWT failed:",
-            tokenResponse.status,
-            tokenResponse.statusText
-          )
-        } else {
-          const { token } = (await tokenResponse.json()) as { token?: string }
-
-          if (token) {
-            console.log("Authentication token (JWT):", token)
-          } else {
-            console.error(
-              "Sign-up succeeded, but the JWT response did not include a token."
-            )
-          }
-        }
-      } catch (tokenError) {
-        console.error(
-          "Sign-up succeeded, but generating the JWT failed:",
-          tokenError
-        )
       }
 
       router.push(data.callbackURL)
