@@ -14,7 +14,7 @@ import {
 } from "@/components/dashboard/ui"
 import { buttonVariants } from "@/components/ui/button"
 import { listPublicActiveRequests } from "@/lib/backend-data"
-import { formatDate } from "@/lib/donation-types"
+import { formatDate, formatTime } from "@/lib/donation-types"
 import { getCurrentSession } from "@/lib/auth-server"
 import { getDistrictName, getUpazilaName } from "@/lib/locations"
 import { isUserRole } from "@/lib/roles"
@@ -138,13 +138,18 @@ export default async function DonationRequestsPage() {
                         className="mt-0.5 size-4 shrink-0 text-red-500"
                         aria-hidden="true"
                       />
-                      <span>Needed {formatDate(request.neededDate)}</span>
+                      <span>
+                        Needed {formatDate(request.donationDate)}
+                        {request.donationTime
+                          ? ` at ${formatTime(request.donationTime)}`
+                          : ""}
+                      </span>
                     </p>
                   </div>
 
-                  {request.notes ? (
+                  {request.message ? (
                     <p className="mt-3 rounded-xl bg-muted/35 px-3 py-2 text-xs leading-relaxed text-muted-foreground">
-                      {request.notes}
+                      {request.message}
                     </p>
                   ) : null}
 

@@ -31,6 +31,7 @@ export type OverviewStats = {
   totalVolunteers: number
   totalAdmins: number
   totalRequests: number
+  pendingRequests: number
   inProgressRequests: number
   completedRequests: number
   canceledRequests: number
@@ -43,6 +44,7 @@ export type OverviewStats = {
 
 export type DonorStats = {
   total: number
+  pending: number
   inprogress: number
   done: number
   canceled: number

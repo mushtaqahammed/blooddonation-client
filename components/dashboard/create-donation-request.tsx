@@ -6,12 +6,15 @@ import { apiFetch } from "@/lib/api-client"
 import {
   DonationRequestForm,
   type DonationRequestFormValues,
+  type DonationRequestRequester,
 } from "@/components/dashboard/donation-request-form"
 
 export function CreateDonationRequest({
   defaults,
+  requester,
 }: {
   defaults: Partial<DonationRequestFormValues>
+  requester: DonationRequestRequester
 }) {
   const router = useRouter()
 
@@ -30,7 +33,7 @@ export function CreateDonationRequest({
       return payload?.error ?? "Unable to create the donation request. Please try again."
     }
 
-    router.push("/dashboard/donor/my-donation-requests")
+    router.push("/dashboard/donor/my-donation-requests?created=1")
     router.refresh()
     return null
   }
@@ -38,6 +41,7 @@ export function CreateDonationRequest({
   return (
     <DonationRequestForm
       initialValues={defaults}
+      requester={requester}
       submitLabel="Create donation request"
       onSubmit={handleCreate}
     />

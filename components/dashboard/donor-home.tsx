@@ -3,24 +3,18 @@ import {
   ArrowRight,
   CheckCircle2,
   ClipboardList,
+  Clock3,
   Droplets,
   FilePlus2,
   HeartPulse,
-  MapPin,
   XCircle,
 } from "lucide-react"
 
-import {
-  BloodGroupBadge,
-  StatusBadge,
-  StatCard,
-  UrgencyBadge,
-} from "@/components/dashboard/ui"
+import { DonorRecentRequests } from "@/components/dashboard/donor-requests"
+import { StatCard } from "@/components/dashboard/ui"
 import { buttonVariants } from "@/components/ui/button"
 import type { DashboardUser } from "@/lib/auth-server"
 import type { DonorStats } from "@/lib/api-types"
-import { formatDate } from "@/lib/donation-types"
-import { getDistrictName, getUpazilaName } from "@/lib/locations"
 import { cn } from "@/lib/utils"
 
 export function DonorHome({
@@ -75,7 +69,7 @@ export function DonorHome({
 
       <section
         aria-label="Your donation request statistics"
-        className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
+        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
       >
         <StatCard
           label="My Requests"
@@ -83,6 +77,13 @@ export function DonorHome({
           hint="All requests you created"
           icon={ClipboardList}
           tone="red"
+        />
+        <StatCard
+          label="Pending"
+          value={stats.pending}
+          hint="Awaiting review"
+          icon={Clock3}
+          tone="sky"
         />
         <StatCard
           label="In Progress"
@@ -108,72 +109,11 @@ export function DonorHome({
       </section>
 
       {stats.recentRequests.length > 0 ? (
-        <section className="rounded-2xl border border-border/70 bg-card shadow-sm">
-          <div className="flex flex-col gap-3 border-b border-border/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
-            <div>
-              <h2 className="text-base font-semibold text-foreground">
-                Recent donation requests
-              </h2>
-              <p className="mt-0.5 text-sm text-muted-foreground">
-                Your three most recently created requests.
-              </p>
-            </div>
-            <Link
-              href="/dashboard/donor/my-donation-requests"
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
-            >
-              View all
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-          </div>
-
-          <ul className="divide-y divide-border/60">
-            {stats.recentRequests.map((request) => (
-              <li
-                key={request.id}
-                className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6"
-              >
-                <div className="flex min-w-0 items-start gap-3">
-                  <BloodGroupBadge group={request.bloodGroup} />
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="truncate text-sm font-semibold text-foreground">
-                        {request.recipientName}
-                      </p>
-                      <UrgencyBadge urgency={request.urgency} />
-                    </div>
-                    <p className="mt-1 truncate text-xs text-muted-foreground">
-                      {request.hospitalName}
-                    </p>
-                    <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                      <span className="inline-flex items-center gap-1">
-                        <MapPin className="size-3" aria-hidden="true" />
-                        {getUpazilaName(request.upazila)},{" "}
-                        {getDistrictName(request.district)}
-                      </span>
-                      <span>Needed {formatDate(request.neededDate)}</span>
-                    </p>
-                  </div>
-                </div>
-                <StatusBadge status={request.status} className="w-fit shrink-0" />
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : (
-        <section className="rounded-2xl border border-dashed border-border bg-muted/20 px-6 py-10 text-center">
-          <span className="mx-auto inline-flex size-12 items-center justify-center rounded-2xl bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400">
-            <FilePlus2 className="size-6" aria-hidden="true" />
-          </span>
-          <h2 className="mt-4 text-base font-semibold text-foreground">
-            No donation requests yet
-          </h2>
-          <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-muted-foreground">
-            When you create a blood donation request, it will appear here so you
-            can manage it easily.
-          </p>
-        </section>
-      )}
+        <DonorRecentRequests
+          requests={stats.recentRequests}
+          requester={{ name: user.name, email: user.email }}
+        />
+      ) : null}
     </div>
   )
 }

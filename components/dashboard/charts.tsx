@@ -67,6 +67,7 @@ export function MonthlyRequestsChart({
 }
 
 const statusBarStyles: Record<DonationStatus, string> = {
+  pending: "bg-sky-500",
   inprogress: "bg-amber-500",
   done: "bg-emerald-500",
   canceled: "bg-rose-400",

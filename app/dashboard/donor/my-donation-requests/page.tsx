@@ -1,16 +1,22 @@
 import Link from "next/link"
 import { Plus } from "lucide-react"
 
-import { DonationRequestsManager } from "@/components/dashboard/donation-requests-manager"
+import { DonorMyRequests } from "@/components/dashboard/donor-requests"
 import { PageHeader } from "@/components/dashboard/ui"
 import { buttonVariants } from "@/components/ui/button"
 import { requireDashboardAccess } from "@/lib/auth-server"
 import { cn } from "@/lib/utils"
 
-export default async function MyDonationRequestsPage() {
-  await requireDashboardAccess("/dashboard/donor/my-donation-requests", [
-    "donor",
-  ])
+export default async function MyDonationRequestsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ created?: string }>
+}) {
+  const user = await requireDashboardAccess(
+    "/dashboard/donor/my-donation-requests",
+    ["donor"]
+  )
+  const { created } = await searchParams
 
   return (
     <div className="space-y-6">
@@ -30,7 +36,14 @@ export default async function MyDonationRequestsPage() {
           </Link>
         }
       />
-      <DonationRequestsManager role="donor" />
+      <DonorMyRequests
+        requester={{ name: user.name, email: user.email }}
+        successMessage={
+          created === "1"
+            ? "Donation request created successfully."
+            : undefined
+        }
+      />
     </div>
   )
 }

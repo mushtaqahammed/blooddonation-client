@@ -19,6 +19,15 @@ export async function getDonorStats(): Promise<DonorStats> {
   return payload.stats
 }
 
+export async function getDonationRequestById(
+  id: string
+): Promise<DonationRequest> {
+  const payload = await fetchBackendWithSession<{ request: DonationRequest }>(
+    `/api/donation-requests/${encodeURIComponent(id)}`
+  )
+  return payload.request
+}
+
 export async function listPublicActiveRequests(): Promise<DonationRequest[]> {
   const payload = await fetchPublicBackend<{ requests: DonationRequest[] }>(
     "/api/donation-requests/public?limit=24"

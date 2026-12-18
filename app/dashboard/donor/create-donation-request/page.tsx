@@ -16,6 +16,7 @@ export default async function CreateDonationRequestPage() {
       />
       <section className="max-w-3xl rounded-2xl border border-border/70 bg-card p-5 shadow-sm sm:p-7">
         <CreateDonationRequest
+          requester={{ name: user.name, email: user.email }}
           defaults={{
             bloodGroup: user.bloodGroup,
             district: user.district,

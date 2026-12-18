@@ -1,8 +1,14 @@
-export const DONATION_STATUSES = ["inprogress", "done", "canceled"] as const
+export const DONATION_STATUSES = [
+  "pending",
+  "inprogress",
+  "done",
+  "canceled",
+] as const
 
 export type DonationStatus = (typeof DONATION_STATUSES)[number]
 
 export const DONATION_STATUS_LABELS: Record<DonationStatus, string> = {
+  pending: "Pending",
   inprogress: "In Progress",
   done: "Done",
   canceled: "Canceled",
@@ -20,21 +26,30 @@ export const URGENCY_LABELS: Record<UrgencyLevel, string> = {
 
 export type DonationRequest = {
   id: string
-  donorId: string
+  donorId?: string
   donorName: string
-  donorEmail: string
+  donorEmail?: string
   recipientName: string
   bloodGroup: string
   district: string
   upazila: string
   hospitalName: string
-  contactNumber: string
-  neededDate: string
+  address: string
+  donationDate: string
+  donationTime: string
+  message: string
+  contactNumber?: string
   urgency: UrgencyLevel
-  notes: string
   status: DonationStatus
   createdAt: string
   updatedAt: string
+}
+
+export type DonationPagination = {
+  page: number
+  limit: number
+  total: number
+  totalPages: number
 }
 
 export type FundingRecord = {
@@ -80,4 +95,19 @@ export function formatDate(value: string) {
     month: "short",
     day: "numeric",
   }).format(date)
+}
+
+export function formatTime(value: string) {
+  const match = /^(\d{2}):(\d{2})$/.exec(value)
+
+  if (!match) {
+    return value
+  }
+
+  const hours = Number(match[1])
+  const minutes = match[2]
+  const period = hours >= 12 ? "PM" : "AM"
+  const displayHour = hours % 12 || 12
+
+  return `${displayHour}:${minutes} ${period}`
 }

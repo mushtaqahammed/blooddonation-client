@@ -34,6 +34,7 @@ import {
   DONATION_STATUSES,
   DONATION_STATUS_LABELS,
   formatDate,
+  formatTime,
   type DonationRequest,
   type DonationStatus,
 } from "@/lib/donation-types"
@@ -89,6 +90,8 @@ export function DonationRequestsManager({ role }: { role: ManagerRole }) {
         if (debouncedSearch) {
           params.set("search", debouncedSearch)
         }
+
+        params.set("limit", "200")
 
         const query = params.toString()
         const response = await apiFetch(
@@ -426,7 +429,7 @@ export function DonationRequestsManager({ role }: { role: ManagerRole }) {
                     <th className="px-5 py-3.5">Request</th>
                     <th className="px-5 py-3.5">Blood</th>
                     <th className="px-5 py-3.5">Location</th>
-                    <th className="px-5 py-3.5">Needed</th>
+                    <th className="px-5 py-3.5">Donation</th>
                     <th className="px-5 py-3.5">Status</th>
                     {role !== "volunteer" ? (
                       <th className="px-5 py-3.5">Actions</th>
@@ -463,7 +466,12 @@ export function DonationRequestsManager({ role }: { role: ManagerRole }) {
                       </td>
                       <td className="px-5 py-4">
                         <p className="text-sm font-medium text-foreground">
-                          {formatDate(request.neededDate)}
+                          {formatDate(request.donationDate)}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {request.donationTime
+                            ? formatTime(request.donationTime)
+                            : "—"}
                         </p>
                         <div className="mt-1.5">
                           <UrgencyBadge urgency={request.urgency} />
@@ -519,9 +527,14 @@ export function DonationRequestsManager({ role }: { role: ManagerRole }) {
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-muted-foreground">Needed date</dt>
+                    <dt className="text-muted-foreground">Donation date</dt>
                     <dd className="mt-0.5 font-medium text-foreground">
-                      {formatDate(request.neededDate)}
+                      {formatDate(request.donationDate)}
+                      <span className="block text-muted-foreground">
+                        {request.donationTime
+                          ? formatTime(request.donationTime)
+                          : "—"}
+                      </span>
                     </dd>
                   </div>
                   {role !== "donor" ? (
@@ -564,10 +577,10 @@ export function DonationRequestsManager({ role }: { role: ManagerRole }) {
               district: editing.district,
               upazila: editing.upazila,
               hospitalName: editing.hospitalName,
-              contactNumber: editing.contactNumber,
-              neededDate: editing.neededDate,
-              urgency: editing.urgency,
-              notes: editing.notes,
+              address: editing.address,
+              donationDate: editing.donationDate,
+              donationTime: editing.donationTime,
+              message: editing.message,
             }}
             submitLabel="Save changes"
             onSubmit={handleEdit}
