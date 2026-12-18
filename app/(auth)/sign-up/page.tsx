@@ -10,11 +10,25 @@ import {
   ShieldCheck,
   UserPlus,
   UserRound,
+  Users,
 } from "lucide-react"
 
 import { AuthField } from "@/components/auth/auth-field"
+import { AuthSelectField } from "@/components/auth/auth-select-field"
 import { Button } from "@/components/ui/button"
 import { signUp } from "@/lib/auth-client"
+
+const roleOptions = [
+  { value: "donor", label: "Donor" },
+  { value: "volunteer", label: "Volunteer" },
+  { value: "admin", label: "Admin" },
+] as const
+
+type UserRole = (typeof roleOptions)[number]["value"]
+
+function isUserRole(value: string): value is UserRole {
+  return roleOptions.some((option) => option.value === value)
+}
 
 type AuthErrorLike = {
   code?: string
@@ -67,6 +81,7 @@ const SignUpPage = () => {
     const data = {
       name: String(formData.get("name") ?? "").trim(),
       email: String(formData.get("email") ?? "").trim().toLowerCase(),
+      role: String(formData.get("role") ?? ""),
       password: String(formData.get("password") ?? ""),
       confirmPassword: String(formData.get("confirmPassword") ?? ""),
       callbackURL: "/",
@@ -79,6 +94,11 @@ const SignUpPage = () => {
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
       setErrorMessage("Please enter a valid email address.")
+      return
+    }
+
+    if (!isUserRole(data.role)) {
+      setErrorMessage("Please select a valid role.")
       return
     }
 
@@ -98,6 +118,7 @@ const SignUpPage = () => {
       const { data: signUpData, error } = await signUp.email({
         name: data.name,
         email: data.email,
+        role: data.role,
         password: data.password,
         callbackURL: data.callbackURL,
       })
@@ -198,6 +219,18 @@ const SignUpPage = () => {
           icon={Mail}
           autoComplete="email"
           placeholder="you@example.com"
+          disabled={isSubmitting}
+          required
+        />
+
+        <AuthSelectField
+          id="signup-role"
+          name="role"
+          label="Role"
+          icon={Users}
+          hint="Choose your account type"
+          options={roleOptions}
+          defaultValue="donor"
           disabled={isSubmitting}
           required
         />

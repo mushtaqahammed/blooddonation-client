@@ -11,6 +11,17 @@ if (!mongodbUri) {
 
 const DB_NAME = "blood-donation"
 
+const USER_ROLES = ["admin", "donor", "volunteer"] as const
+
+type UserRole = (typeof USER_ROLES)[number]
+
+function isValidRole(value: unknown): value is UserRole {
+  return (
+    typeof value === "string" &&
+    (USER_ROLES as readonly string[]).includes(value)
+  )
+}
+
 // Reuse the MongoClient across Next.js development hot reloads.
 const globalForAuth = globalThis as unknown as {
   mongoClient?: MongoClient
@@ -32,13 +43,38 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,
-  }, user: {
+  },
+  user: {
     additionalFields: {
       role: {
-        type: ["admin","donor","volunteer"],
-        input:false
-      }
-    }
+        type: "string",
+        required: true,
+        defaultValue: "donor",
+        input: true,
+        validator: {
+          input: {
+            "~standard": {
+              version: 1,
+              vendor: "blood-donation",
+              validate(value: unknown) {
+                if (!isValidRole(value)) {
+                  return {
+                    issues: [
+                      {
+                        message:
+                          "Role must be one of: admin, donor, volunteer.",
+                      },
+                    ],
+                  }
+                }
+
+                return { value }
+              },
+            },
+          },
+        },
+      },
+    },
   },
   database: mongodbAdapter(db, {
     client,
