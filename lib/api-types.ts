@@ -26,6 +26,13 @@ export type ManagedUser = {
   createdAt: string
 }
 
+export type UserPagination = {
+  page: number
+  limit: number
+  total: number
+  totalPages: number
+}
+
 export type OverviewStats = {
   totalDonors: number
   totalVolunteers: number
