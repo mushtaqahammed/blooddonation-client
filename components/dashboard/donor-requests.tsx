@@ -54,6 +54,14 @@ function detailsHref(id: string) {
   return `/dashboard/donor/my-donation-requests/${encodeURIComponent(id)}`
 }
 
+function buildDetailsHref(basePath?: string) {
+  if (!basePath) {
+    return detailsHref
+  }
+
+  return (id: string) => `${basePath}/${encodeURIComponent(id)}`
+}
+
 const actionButtonClass =
   "inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-not-allowed disabled:opacity-60"
 
@@ -63,13 +71,16 @@ export function DonorRequestsTable({
   onStatusChange,
   onEdit,
   onDelete,
+  detailsBasePath,
 }: {
   requests: DonationRequest[]
   busyId: string | null
   onStatusChange: (request: DonationRequest, status: DonationStatus) => void
   onEdit: (request: DonationRequest) => void
   onDelete: (request: DonationRequest) => void
+  detailsBasePath?: string
 }) {
+  const getDetailsHref = buildDetailsHref(detailsBasePath)
   function renderActions(request: DonationRequest) {
     return (
       <div className="flex flex-wrap items-center gap-1.5">
@@ -127,7 +138,7 @@ export function DonorRequestsTable({
           Delete
         </button>
         <Link
-          href={detailsHref(request.id)}
+          href={getDetailsHref(request.id)}
           className={cn(
             actionButtonClass,
             "border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 focus-visible:ring-sky-500 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-950/60"
@@ -446,6 +457,14 @@ function DonorRequestDialogs({
   requester?: DonationRequestRequester
 }) {
   const { editing, deleting, isDeleting, deleteError } = controller
+  const dialogRequester =
+    requester ??
+    (editing
+      ? {
+          name: editing.donorName,
+          email: editing.donorEmail ?? "",
+        }
+      : undefined)
 
   return (
     <>
@@ -462,7 +481,7 @@ function DonorRequestDialogs({
         {editing ? (
           <DonationRequestForm
             key={editing.id}
-            requester={requester}
+            requester={dialogRequester}
             initialValues={{
               recipientName: editing.recipientName,
               bloodGroup: editing.bloodGroup,
@@ -590,12 +609,18 @@ export function DonorRecentRequests({
   )
 }
 
-export function DonorMyRequests({
+function RequestsBrowser({
+  variant,
   requester,
   successMessage,
+  endpoint,
+  detailsBasePath,
 }: {
-  requester: DonationRequestRequester
+  variant: "donor" | "admin"
+  requester?: DonationRequestRequester
   successMessage?: string
+  endpoint: string
+  detailsBasePath: string
 }) {
   const [requests, setRequests] = React.useState<DonationRequest[]>([])
   const [pagination, setPagination] = React.useState<DonationPagination>({
@@ -649,7 +674,7 @@ export function DonorMyRequests({
         }
 
         const response = await apiFetch(
-          `/api/donation-requests?${params.toString()}`,
+          `${endpoint}?${params.toString()}`,
           {
             signal: controller.signal,
             cache: "no-store",
@@ -711,6 +736,7 @@ export function DonorMyRequests({
     debouncedSearch,
     page,
     reloadToken,
+    endpoint,
   ])
 
   const controller = useDonorRequestMutations({
@@ -782,7 +808,9 @@ export function DonorMyRequests({
           }}
           className={cn(selectClassName, "sm:w-44")}
         >
-          <option value="">All statuses</option>
+          <option value="">
+            {variant === "admin" ? "All" : "All statuses"}
+          </option>
           {DONATION_STATUSES.map((status) => (
             <option key={status} value={status}>
               {DONATION_STATUS_LABELS[status]}
@@ -829,19 +857,23 @@ export function DonorMyRequests({
           description={
             hasFilters
               ? "Try adjusting the search or filters to find the request you are looking for."
-              : "Create your first donation request and it will appear here for you to manage."
+              : variant === "admin"
+                ? "Donation requests created by donors will appear here once submitted."
+                : "Create your first donation request and it will appear here for you to manage."
           }
           action={
-            <Link
-              href="/dashboard/donor/create-donation-request"
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "h-10 gap-2 rounded-xl bg-red-600 px-4 font-semibold text-white hover:bg-red-700"
-              )}
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              Create Donation Request
-            </Link>
+            variant === "donor" ? (
+              <Link
+                href="/dashboard/donor/create-donation-request"
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "h-10 gap-2 rounded-xl bg-red-600 px-4 font-semibold text-white hover:bg-red-700"
+                )}
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                Create Donation Request
+              </Link>
+            ) : undefined
           }
         />
       ) : (
@@ -855,6 +887,7 @@ export function DonorMyRequests({
               controller.setDeleteError(null)
               controller.setDeleting(request)
             }}
+            detailsBasePath={detailsBasePath}
           />
 
           {isLoading ? (
@@ -902,7 +935,38 @@ export function DonorMyRequests({
         </>
       )}
 
-      <DonorRequestDialogs controller={controller} requester={requester} />
+      <DonorRequestDialogs
+        controller={controller}
+        requester={variant === "donor" ? requester : undefined}
+      />
     </div>
+  )
+}
+
+export function DonorMyRequests({
+  requester,
+  successMessage,
+}: {
+  requester: DonationRequestRequester
+  successMessage?: string
+}) {
+  return (
+    <RequestsBrowser
+      variant="donor"
+      requester={requester}
+      successMessage={successMessage}
+      endpoint="/api/donation-requests"
+      detailsBasePath="/dashboard/donor/my-donation-requests"
+    />
+  )
+}
+
+export function AdminAllDonationRequests() {
+  return (
+    <RequestsBrowser
+      variant="admin"
+      endpoint="/api/donation-requests/admin"
+      detailsBasePath="/dashboard/admin/all-blood-donation-requests"
+    />
   )
 }

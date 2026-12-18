@@ -1,4 +1,4 @@
-import { DonationRequestsManager } from "@/components/dashboard/donation-requests-manager"
+import { AdminAllDonationRequests } from "@/components/dashboard/donor-requests"
 import { PageHeader } from "@/components/dashboard/ui"
 import { requireDashboardAccess } from "@/lib/auth-server"
 
@@ -12,9 +12,9 @@ export default async function AdminAllDonationRequestsPage() {
     <div className="space-y-6">
       <PageHeader
         title="All Blood Donation Requests"
-        description="Monitor every donation request, update statuses, and manage request details."
+        description="Review every donation request, filter by status, update progress, and manage request details."
       />
-      <DonationRequestsManager role="admin" />
+      <AdminAllDonationRequests />
     </div>
   )
 }
