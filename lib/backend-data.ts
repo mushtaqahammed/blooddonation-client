@@ -1,9 +1,16 @@
-import type { DonorStats, OverviewStats } from "@/lib/api-types"
+import type { AdminStats, DonorStats, OverviewStats } from "@/lib/api-types"
 import {
   fetchBackendWithSession,
   fetchPublicBackend,
 } from "@/lib/backend-fetch"
 import type { DonationRequest } from "@/lib/donation-types"
+
+export async function getAdminStats(): Promise<AdminStats> {
+  const payload = await fetchBackendWithSession<{ stats: AdminStats }>(
+    "/api/dashboard/admin"
+  )
+  return payload.stats
+}
 
 export async function getOverviewStats(): Promise<OverviewStats> {
   const payload = await fetchBackendWithSession<{ stats: OverviewStats }>(

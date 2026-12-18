@@ -42,6 +42,13 @@ export type OverviewStats = {
   bloodGroupCounts: { bloodGroup: string; count: number }[]
 }
 
+export type AdminStats = {
+  totalDonors: number
+  totalFunding: number
+  totalFundingRecords: number
+  totalRequests: number
+}
+
 export type DonorStats = {
   total: number
   pending: number
