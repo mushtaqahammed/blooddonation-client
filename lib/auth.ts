@@ -1,7 +1,15 @@
 import { betterAuth } from "better-auth"
+import { APIError } from "better-auth/api"
 import { jwt } from "better-auth/plugins"
 import { MongoClient } from "mongodb"
 import { mongodbAdapter } from "@better-auth/mongo-adapter"
+
+import { isBloodGroup } from "@/lib/blood-groups"
+import {
+  isDistrictId,
+  isUpazilaId,
+  isUpazilaInDistrict,
+} from "@/lib/bangladesh-geo"
 
 const mongodbUri = process.env.BETTER_AUTH_MONGODB_URI
 
@@ -11,15 +19,27 @@ if (!mongodbUri) {
 
 const DB_NAME = "blood-donation"
 
-const USER_ROLES = ["admin", "donor", "volunteer"] as const
+function createStringValidator(
+  message: string,
+  isValid: (value: string) => boolean
+) {
+  return {
+    input: {
+      "~standard": {
+        version: 1 as const,
+        vendor: "blood-donation",
+        validate(value: unknown) {
+          if (typeof value !== "string" || !isValid(value)) {
+            return {
+              issues: [{ message }],
+            }
+          }
 
-type UserRole = (typeof USER_ROLES)[number]
-
-function isValidRole(value: unknown): value is UserRole {
-  return (
-    typeof value === "string" &&
-    (USER_ROLES as readonly string[]).includes(value)
-  )
+          return { value }
+        },
+      },
+    },
+  }
 }
 
 // Reuse the MongoClient across Next.js development hot reloads.
@@ -46,32 +66,74 @@ export const auth = betterAuth({
   },
   user: {
     additionalFields: {
+      // Role and status are server-controlled. `input: false` means Better
+      // Auth ignores client-supplied values on sign-up and always applies the
+      // secure defaults below.
       role: {
         type: "string",
         required: true,
         defaultValue: "donor",
+        input: false,
+      },
+      status: {
+        type: "string",
+        required: true,
+        defaultValue: "active",
+        input: false,
+      },
+      bloodGroup: {
+        type: "string",
+        required: true,
         input: true,
-        validator: {
-          input: {
-            "~standard": {
-              version: 1,
-              vendor: "blood-donation",
-              validate(value: unknown) {
-                if (!isValidRole(value)) {
-                  return {
-                    issues: [
-                      {
-                        message:
-                          "Role must be one of: admin, donor, volunteer.",
-                      },
-                    ],
-                  }
-                }
+        validator: createStringValidator(
+          "Blood group must be one of: A+, A-, B+, B-, AB+, AB-, O+, O-.",
+          isBloodGroup
+        ),
+      },
+      district: {
+        type: "string",
+        required: true,
+        input: true,
+        validator: createStringValidator(
+          "Please select a valid district.",
+          isDistrictId
+        ),
+      },
+      upazila: {
+        type: "string",
+        required: true,
+        input: true,
+        validator: createStringValidator(
+          "Please select a valid upazila.",
+          isUpazilaId
+        ),
+      },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          const district = typeof user.district === "string" ? user.district : ""
+          const upazila = typeof user.upazila === "string" ? user.upazila : ""
 
-                return { value }
-              },
+          if (!isUpazilaInDistrict(upazila, district)) {
+            throw new APIError("BAD_REQUEST", {
+              code: "INVALID_LOCATION",
+              message:
+                "Selected upazila does not belong to the selected district.",
+            })
+          }
+
+          // Defense in depth: force secure defaults even if a custom path
+          // reaches the hook with different values.
+          return {
+            data: {
+              ...user,
+              role: "donor",
+              status: "active",
             },
-          },
+          }
         },
       },
     },

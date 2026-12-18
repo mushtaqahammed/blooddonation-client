@@ -1,16 +1,23 @@
+"use client"
+
+import * as React from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
   ChevronDown,
   LayoutDashboard,
   LogIn,
   LogOut,
   Menu,
+  UserPlus,
   UserRound,
   X,
   type LucideIcon,
 } from "lucide-react"
 
+import { UserAvatar, getDisplayName } from "@/components/user-avatar"
 import { buttonVariants } from "@/components/ui/button"
+import { authClient, signOut } from "@/lib/auth-client"
 import { cn } from "@/lib/utils"
 
 export type NavbarUser = {
@@ -19,30 +26,56 @@ export type NavbarUser = {
   image?: string | null
 }
 
-type NavbarProps = {
-  /**
-   * Static UI preview flag. No session or authentication data is read.
-   * Set to `true` to preview the logged-in Navbar design.
-   */
-  isLoggedIn?: boolean
-  /** Static placeholder user used by the logged-in design preview. */
-  user?: NavbarUser
-}
-
-const DEFAULT_USER: NavbarUser = {
-  name: "Donor Account",
-  email: "donor@example.com",
-  image: null,
-}
-
-function getDisplayName(user: NavbarUser) {
-  return user.name?.trim() || user.email?.split("@")[0] || "Account"
-}
+type NavbarSession = typeof authClient.$Infer.Session
 
 export function Navbar({
-  isLoggedIn = false,
-  user = DEFAULT_USER,
-}: NavbarProps) {
+  initialSession = null,
+}: {
+  initialSession?: NavbarSession | null
+}) {
+  const router = useRouter()
+
+  // Hydrate the Better Auth client store with the server-fetched session so
+  // reloads render the signed-in user immediately without a loading flash.
+  authClient.hydrateSession(initialSession)
+
+  const {
+    data: session,
+    isPending,
+    isRefetching,
+  } = authClient.useSession()
+  const [isSigningOut, setIsSigningOut] = React.useState(false)
+
+  const resolvedSession =
+    isPending && !isRefetching ? initialSession : session
+  const user = resolvedSession?.user ?? null
+  const isLoggedIn = Boolean(user)
+  const isSessionLoading = !user && isPending
+
+  async function handleSignOut() {
+    if (isSigningOut) {
+      return
+    }
+
+    setIsSigningOut(true)
+
+    try {
+      const { error } = await signOut()
+
+      if (error) {
+        console.error("Sign out failed:", error)
+        return
+      }
+
+      router.push("/")
+      router.refresh()
+    } catch (error) {
+      console.error("Sign out failed:", error)
+    } finally {
+      setIsSigningOut(false)
+    }
+  }
+
   return (
     <header className="sticky top-0 z-50 w-full">
       <div
@@ -65,11 +98,27 @@ export function Navbar({
             </nav>
 
             <div className="ml-2 flex items-center gap-2 border-l border-border/70 pl-3 lg:ml-3 lg:pl-4">
-              {isLoggedIn ? <UserMenu user={user} /> : <LoginLink />}
+              {isSessionLoading ? (
+                <AccountSkeleton />
+              ) : isLoggedIn && user ? (
+                <UserMenu
+                  user={user}
+                  onSignOut={handleSignOut}
+                  isSigningOut={isSigningOut}
+                />
+              ) : (
+                <AuthLinks />
+              )}
             </div>
           </div>
 
-          <MobileMenu isLoggedIn={isLoggedIn} user={user} />
+          <MobileMenu
+            isLoggedIn={isLoggedIn}
+            isSessionLoading={isSessionLoading}
+            user={user}
+            onSignOut={handleSignOut}
+            isSigningOut={isSigningOut}
+          />
         </div>
       </div>
     </header>
@@ -156,26 +205,75 @@ function DesktopNavLink({ href, label }: { href: string; label: string }) {
   )
 }
 
-function LoginLink() {
+function AccountSkeleton() {
   return (
-    <Link
-      href="/sign-in"
-      className={cn(
-        buttonVariants({ size: "lg" }),
-        "h-10 gap-2 rounded-full bg-red-600 px-4 text-sm font-semibold text-white shadow-lg shadow-red-600/20 hover:bg-red-700 focus-visible:ring-red-500/40"
-      )}
+    <div
+      role="status"
+      aria-label="Loading account"
+      className="flex items-center gap-2 rounded-full border border-border/70 bg-muted/40 p-1 pr-3"
     >
-      <LogIn className="size-4" aria-hidden="true" />
-      Login
-    </Link>
+      <span
+        aria-hidden="true"
+        className="size-9 animate-pulse rounded-full bg-muted"
+      />
+      <span
+        aria-hidden="true"
+        className="hidden h-3.5 w-16 animate-pulse rounded-full bg-muted lg:block"
+      />
+    </div>
   )
 }
 
-function UserMenu({ user }: { user: NavbarUser }) {
+function AuthLinks() {
+  return (
+    <div className="flex items-center gap-1.5">
+      <Link
+        href="/sign-in"
+        className={cn(
+          buttonVariants({ variant: "outline", size: "lg" }),
+          "h-10 gap-2 rounded-full px-4 text-sm font-semibold hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus-visible:ring-red-500/40 dark:hover:border-red-900/60 dark:hover:bg-red-950/30 dark:hover:text-red-300"
+        )}
+      >
+        <LogIn className="size-4" aria-hidden="true" />
+        Sign In
+      </Link>
+      <Link
+        href="/sign-up"
+        className={cn(
+          buttonVariants({ size: "lg" }),
+          "h-10 gap-2 rounded-full bg-red-600 px-4 text-sm font-semibold text-white shadow-lg shadow-red-600/20 hover:bg-red-700 focus-visible:ring-red-500/40"
+        )}
+      >
+        <UserPlus className="size-4" aria-hidden="true" />
+        Sign Up
+      </Link>
+    </div>
+  )
+}
+
+function UserMenu({
+  user,
+  onSignOut,
+  isSigningOut,
+}: {
+  user: NavbarUser
+  onSignOut: () => Promise<void>
+  isSigningOut: boolean
+}) {
+  const detailsRef = React.useRef<HTMLDetailsElement>(null)
   const displayName = getDisplayName(user)
 
+  function closeMenu() {
+    detailsRef.current?.removeAttribute("open")
+  }
+
+  async function handleLogout() {
+    closeMenu()
+    await onSignOut()
+  }
+
   return (
-    <details className="group/user relative">
+    <details ref={detailsRef} className="group/user relative">
       <summary
         aria-label={`Account menu for ${displayName}`}
         className="flex cursor-pointer list-none items-center gap-2 rounded-full border border-red-200 bg-red-50/80 p-1 pr-1.5 transition-all duration-200 hover:border-red-300 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background [&::-webkit-details-marker]:hidden dark:border-red-900/60 dark:bg-red-950/30 dark:hover:border-red-900 dark:hover:bg-red-950/50"
@@ -212,18 +310,30 @@ function UserMenu({ user }: { user: NavbarUser }) {
 
         <Link
           href="/dashboard"
+          onClick={closeMenu}
           className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:bg-red-50 focus-visible:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-300 dark:focus-visible:bg-red-950/40 dark:focus-visible:text-red-300"
         >
           <LayoutDashboard className="size-4" aria-hidden="true" />
           Dashboard
         </Link>
 
+        <Link
+          href="/profile"
+          onClick={closeMenu}
+          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-foreground outline-none transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:bg-red-50 focus-visible:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-300 dark:focus-visible:bg-red-950/40 dark:focus-visible:text-red-300"
+        >
+          <UserRound className="size-4" aria-hidden="true" />
+          Profile
+        </Link>
+
         <button
           type="button"
-          className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-red-600 outline-none transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:bg-red-50 focus-visible:text-red-700 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300 dark:focus-visible:bg-red-950/40 dark:focus-visible:text-red-300"
+          onClick={handleLogout}
+          disabled={isSigningOut}
+          className="flex w-full cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-red-600 outline-none transition-colors hover:bg-red-50 hover:text-red-700 focus-visible:bg-red-50 focus-visible:text-red-700 disabled:cursor-not-allowed disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-950/40 dark:hover:text-red-300 dark:focus-visible:bg-red-950/40 dark:focus-visible:text-red-300"
         >
           <LogOut className="size-4" aria-hidden="true" />
-          Logout
+          {isSigningOut ? "Logging out..." : "Logout"}
         </button>
       </div>
     </details>
@@ -232,13 +342,30 @@ function UserMenu({ user }: { user: NavbarUser }) {
 
 function MobileMenu({
   isLoggedIn,
+  isSessionLoading,
   user,
+  onSignOut,
+  isSigningOut,
 }: {
   isLoggedIn: boolean
-  user: NavbarUser
+  isSessionLoading: boolean
+  user: NavbarUser | null
+  onSignOut: () => Promise<void>
+  isSigningOut: boolean
 }) {
+  const detailsRef = React.useRef<HTMLDetailsElement>(null)
+
+  function closeMenu() {
+    detailsRef.current?.removeAttribute("open")
+  }
+
+  async function handleLogout() {
+    closeMenu()
+    await onSignOut()
+  }
+
   return (
-    <details className="group/mobile md:hidden">
+    <details ref={detailsRef} className="group/mobile md:hidden">
       <summary
         aria-label="Toggle navigation menu"
         className="inline-flex size-11 cursor-pointer list-none items-center justify-center rounded-xl border border-border bg-background text-foreground transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background [&::-webkit-details-marker]:hidden dark:hover:border-red-900/60 dark:hover:bg-red-950/30 dark:hover:text-red-400"
@@ -259,58 +386,115 @@ function MobileMenu({
           aria-label="Mobile navigation"
           className="mx-auto max-h-[calc(100dvh-4.25rem)] max-w-7xl overflow-y-auto overscroll-contain px-4 pb-5 pt-4 sm:px-6 lg:px-8"
         >
-        {isLoggedIn ? (
-          <div className="mb-3 flex items-center gap-3 rounded-2xl bg-red-50/70 p-3 dark:bg-red-950/25">
-            <UserAvatar user={user} className="size-10" />
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-foreground">
-                {getDisplayName(user)}
-              </p>
-              {user.email ? (
-                <p className="truncate text-xs text-muted-foreground">
-                  {user.email}
-                </p>
-              ) : null}
-            </div>
-          </div>
-        ) : null}
-
-        <div className="space-y-1">
-          <MobileNavLink href="/donation-requests" label="Donation Requests" />
-          {isLoggedIn ? (
-            <>
-              <MobileNavLink href="/funding" label="Funding" />
-              <MobileNavLink
-                href="/dashboard"
-                label="Dashboard"
-                icon={LayoutDashboard}
+          {isSessionLoading ? (
+            <div
+              role="status"
+              aria-label="Loading account"
+              className="mb-3 flex items-center gap-3 rounded-2xl bg-red-50/70 p-3 dark:bg-red-950/25"
+            >
+              <span
+                aria-hidden="true"
+                className="size-10 animate-pulse rounded-full bg-muted"
               />
-            </>
+              <div className="min-w-0 flex-1 space-y-2">
+                <span
+                  aria-hidden="true"
+                  className="block h-3.5 w-28 animate-pulse rounded-full bg-muted"
+                />
+                <span
+                  aria-hidden="true"
+                  className="block h-3 w-40 animate-pulse rounded-full bg-muted"
+                />
+              </div>
+            </div>
+          ) : isLoggedIn && user ? (
+            <div className="mb-3 flex items-center gap-3 rounded-2xl bg-red-50/70 p-3 dark:bg-red-950/25">
+              <UserAvatar user={user} className="size-10" />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-foreground">
+                  {getDisplayName(user)}
+                </p>
+                {user.email ? (
+                  <p className="truncate text-xs text-muted-foreground">
+                    {user.email}
+                  </p>
+                ) : null}
+              </div>
+            </div>
           ) : null}
-        </div>
 
-        <div className="mt-3 border-t border-border/70 pt-3">
-          {isLoggedIn ? (
-            <button
-              type="button"
-              className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-[0.95rem] font-semibold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:text-red-400 dark:hover:bg-red-950/30"
-            >
-              <LogOut className="size-[1.15rem]" aria-hidden="true" />
-              Logout
-            </button>
-          ) : (
-            <Link
-              href="/sign-in"
-              className={cn(
-                buttonVariants({ size: "lg" }),
-                "h-11 w-full gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white shadow-md shadow-red-600/20 hover:bg-red-700 focus-visible:ring-red-500/40"
-              )}
-            >
-              <LogIn className="size-4" aria-hidden="true" />
-              Login
-            </Link>
-          )}
-        </div>
+          <div className="space-y-1">
+            <MobileNavLink
+              href="/donation-requests"
+              label="Donation Requests"
+              onClick={closeMenu}
+            />
+            {isLoggedIn ? (
+              <>
+                <MobileNavLink
+                  href="/funding"
+                  label="Funding"
+                  onClick={closeMenu}
+                />
+                <MobileNavLink
+                  href="/dashboard"
+                  label="Dashboard"
+                  icon={LayoutDashboard}
+                  onClick={closeMenu}
+                />
+                <MobileNavLink
+                  href="/profile"
+                  label="Profile"
+                  icon={UserRound}
+                  onClick={closeMenu}
+                />
+              </>
+            ) : null}
+          </div>
+
+          <div className="mt-3 border-t border-border/70 pt-3">
+            {isSessionLoading ? (
+              <div className="grid gap-2" aria-hidden="true">
+                <span className="h-11 w-full animate-pulse rounded-xl bg-muted" />
+                <span className="h-11 w-full animate-pulse rounded-xl bg-muted" />
+              </div>
+            ) : isLoggedIn ? (
+              <button
+                type="button"
+                onClick={handleLogout}
+                disabled={isSigningOut}
+                className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-xl px-3 text-left text-[0.95rem] font-semibold text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-not-allowed disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-950/30"
+              >
+                <LogOut className="size-[1.15rem]" aria-hidden="true" />
+                {isSigningOut ? "Logging out..." : "Logout"}
+              </button>
+            ) : (
+              <div className="grid gap-2">
+                <Link
+                  href="/sign-in"
+                  onClick={closeMenu}
+                  className={cn(
+                    buttonVariants({ variant: "outline", size: "lg" }),
+                    "h-11 w-full gap-2 rounded-xl px-4 text-sm font-semibold hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus-visible:ring-red-500/40 dark:hover:border-red-900/60 dark:hover:bg-red-950/30 dark:hover:text-red-300"
+                  )}
+                >
+                  <LogIn className="size-4" aria-hidden="true" />
+                  Sign In
+                </Link>
+                <Link
+                  href="/sign-up"
+                  onClick={closeMenu}
+                  className={cn(
+                    buttonVariants({ size: "lg" }),
+                    "h-11 w-full gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white shadow-md shadow-red-600/20 hover:bg-red-700 focus-visible:ring-red-500/40"
+                  )}
+                >
+                  <UserPlus className="size-4" aria-hidden="true" />
+                  Sign Up
+                </Link>
+              </div>
+            )}
+          </div>
         </nav>
       </div>
     </details>
@@ -321,14 +505,17 @@ function MobileNavLink({
   href,
   label,
   icon: Icon,
+  onClick,
 }: {
   href: string
   label: string
   icon?: LucideIcon
+  onClick?: () => void
 }) {
   return (
     <Link
       href={href}
+      onClick={onClick}
       className="flex min-h-12 items-center gap-3 rounded-xl px-3 text-[0.95rem] font-medium text-foreground transition-colors hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/30 dark:hover:text-red-300"
     >
       {Icon ? (
@@ -344,41 +531,5 @@ function MobileNavLink({
       )}
       {label}
     </Link>
-  )
-}
-
-function UserAvatar({
-  user,
-  className,
-}: {
-  user: NavbarUser
-  className?: string
-}) {
-  const image = user.image?.trim()
-
-  if (image) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- static placeholder avatar can be any URL
-      <img
-        src={image}
-        alt=""
-        referrerPolicy="no-referrer"
-        className={cn(
-          "shrink-0 rounded-full object-cover ring-2 ring-white/80 dark:ring-red-950",
-          className
-        )}
-      />
-    )
-  }
-
-  return (
-    <span
-      className={cn(
-        "inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-red-500 to-red-700 text-white ring-2 ring-white/80 dark:ring-red-950",
-        className
-      )}
-    >
-      <UserRound className="size-1/2" aria-hidden="true" />
-    </span>
   )
 }

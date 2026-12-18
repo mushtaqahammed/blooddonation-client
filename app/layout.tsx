@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google"
 import "./globals.css"
 import { Navbar } from "@/components/navbar"
 import { ThemeProvider } from "@/components/theme-provider"
+import { getCurrentSession } from "@/lib/auth-server"
 import { cn } from "@/lib/utils";
 
 const geist = Geist({subsets:['latin'],variable:'--font-sans'})
@@ -19,11 +20,13 @@ const fontMono = Geist_Mono({
   variable: "--font-mono",
 })
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  const session = await getCurrentSession()
+
   return (
     <html
       lang="en"
@@ -32,8 +35,7 @@ export default function RootLayout({
     >
       <body>
         <ThemeProvider>
-          {/* Static UI-only state: set to true to preview the logged-in Navbar design. */}
-          <Navbar isLoggedIn={false} />
+          <Navbar initialSession={session} />
           {children}
         </ThemeProvider>
       </body>
