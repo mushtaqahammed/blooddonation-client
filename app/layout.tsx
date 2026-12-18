@@ -32,7 +32,8 @@ export default function RootLayout({
     >
       <body>
         <ThemeProvider>
-          <Navbar />
+          {/* Static UI-only state: set to true to preview the logged-in Navbar design. */}
+          <Navbar isLoggedIn={false} />
           {children}
         </ThemeProvider>
       </body>
