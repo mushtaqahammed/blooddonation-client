@@ -127,23 +127,3 @@
     @apply font-sans;
     }
 }
-
-/* Keep the dashboard sidebar below the global sticky navbar. */
-.dashboard-sidebar-shell [data-slot="sidebar-container"] {
-  top: 4.25rem;
-  height: calc(100svh - 4.25rem);
-}
-
-@media (min-width: 768px) {
-  .dashboard-sidebar-shell [data-slot="sidebar-container"] {
-    top: 4.75rem;
-    height: calc(100svh - 4.75rem);
-  }
-}
-
-@media (min-width: 1024px) {
-  .dashboard-sidebar-shell [data-slot="sidebar-container"] {
-    top: 5.25rem;
-    height: calc(100svh - 5.25rem);
-  }
-}

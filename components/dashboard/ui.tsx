@@ -1,6 +1,8 @@
 import type { ReactNode } from "react"
-import type { LucideIcon } from "lucide-react"
+import Link from "next/link"
+import { ArrowLeft, type LucideIcon } from "lucide-react"
 
+import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { ROLE_LABELS, type UserRole, type UserStatus } from "@/lib/roles"
 import {
@@ -47,6 +49,23 @@ const statTones = {
 } as const
 
 export type StatTone = keyof typeof statTones
+
+export function BackToHomeButton({ className }: { className?: string }) {
+  return (
+    <div className={cn("flex", className)}>
+      <Link
+        href="/"
+        className={cn(
+          buttonVariants({ variant: "outline", size: "lg" }),
+          "h-10 w-full gap-2 rounded-xl px-4 font-semibold hover:border-red-200 hover:bg-red-50 hover:text-red-700 sm:w-auto dark:hover:border-red-900/60 dark:hover:bg-red-950/30 dark:hover:text-red-300"
+        )}
+      >
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        Back to Home
+      </Link>
+    </div>
+  )
+}
 
 export function StatCard({
   label,

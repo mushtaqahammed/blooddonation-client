@@ -2,7 +2,7 @@ import type { Metadata } from "next"
 import { Geist, Geist_Mono } from "next/font/google"
 
 import "./globals.css"
-import { Navbar } from "@/components/navbar"
+import { SiteNavbar } from "@/components/site-navbar"
 import { ThemeProvider } from "@/components/theme-provider"
 import { getCurrentSession } from "@/lib/auth-server"
 import { cn } from "@/lib/utils";
@@ -35,7 +35,7 @@ export default async function RootLayout({
     >
       <body>
         <ThemeProvider>
-          <Navbar initialSession={session} />
+          <SiteNavbar initialSession={session} />
           {children}
         </ThemeProvider>
       </body>

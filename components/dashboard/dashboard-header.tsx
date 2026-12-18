@@ -21,7 +21,7 @@ export function DashboardHeader({ user }: { user: DashboardUser }) {
   const pageTitle = currentItem?.name ?? "Dashboard"
 
   return (
-    <header className="sticky top-[4.25rem] z-30 flex h-16 items-center justify-between gap-3 border-b border-border/70 bg-background/85 px-4 backdrop-blur-xl sm:px-6 md:top-[4.75rem] lg:top-[5.25rem] lg:px-8">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-border/70 bg-background/85 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
       <div className="flex min-w-0 items-center gap-2.5">
         <SidebarTrigger className="size-9 shrink-0 cursor-pointer rounded-xl border border-border/70 bg-background hover:border-red-200 hover:bg-red-50 hover:text-red-600 dark:hover:border-red-900/60 dark:hover:bg-red-950/30 dark:hover:text-red-400" />
         <div className="min-w-0">

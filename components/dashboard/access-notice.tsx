@@ -15,7 +15,7 @@ export function DashboardAccessNotice({
   const isBlocked = reason === "blocked"
 
   return (
-    <div className="mx-auto flex min-h-[calc(100svh-4.25rem)] w-full max-w-xl items-center px-4 py-12 md:min-h-[calc(100svh-4.75rem)] lg:min-h-[calc(100svh-5.25rem)]">
+    <div className="mx-auto flex min-h-svh w-full max-w-xl items-center px-4 py-12">
       <section className="w-full rounded-3xl border border-border/70 bg-card p-6 text-center shadow-sm sm:p-8">
         <span className="mx-auto inline-flex size-14 items-center justify-center rounded-2xl bg-red-50 text-red-600 dark:bg-red-950/40 dark:text-red-400">
           {isBlocked ? (
