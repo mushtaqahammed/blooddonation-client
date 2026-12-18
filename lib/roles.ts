@@ -2,6 +2,18 @@ export const USER_ROLES = ["admin", "donor", "volunteer"] as const
 
 export type UserRole = (typeof USER_ROLES)[number]
 
+/** Roles the public sign-up form is allowed to create. */
+export const PUBLIC_SIGNUP_ROLES = ["donor", "volunteer"] as const
+
+export type PublicSignupRole = (typeof PUBLIC_SIGNUP_ROLES)[number]
+
+export function isPublicSignupRole(value: unknown): value is PublicSignupRole {
+  return (
+    typeof value === "string" &&
+    (PUBLIC_SIGNUP_ROLES as readonly string[]).includes(value)
+  )
+}
+
 export const USER_STATUSES = ["active", "blocked"] as const
 
 export type UserStatus = (typeof USER_STATUSES)[number]

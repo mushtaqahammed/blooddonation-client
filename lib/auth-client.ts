@@ -1,5 +1,6 @@
 import { apiUrl } from "@/lib/api"
 import type { SessionUser } from "@/lib/api-types"
+import type { PublicSignupRole, UserRole } from "@/lib/roles"
 
 type AuthError = {
   code?: string
@@ -47,15 +48,18 @@ export const signIn = {
     email,
     password,
     rememberMe,
+    role,
   }: {
     email: string
     password: string
     rememberMe?: boolean
+    role?: UserRole
   }): Promise<AuthResult<{ user: SessionUser }>> {
     const response = await postJson("/api/auth/sign-in", {
       email,
       password,
       rememberMe,
+      role,
     })
     return parseResponse<{ user: SessionUser }>(response)
   },
@@ -70,6 +74,7 @@ export const signUp = {
     bloodGroup,
     district,
     upazila,
+    role,
   }: {
     name: string
     email: string
@@ -78,6 +83,7 @@ export const signUp = {
     bloodGroup: string
     district: string
     upazila: string
+    role?: PublicSignupRole
     callbackURL?: string
   }): Promise<AuthResult<{ user: SessionUser }>> {
     const response = await postJson("/api/auth/sign-up", {
@@ -88,6 +94,7 @@ export const signUp = {
       bloodGroup,
       district,
       upazila,
+      role,
     })
     return parseResponse<{ user: SessionUser }>(response)
   },

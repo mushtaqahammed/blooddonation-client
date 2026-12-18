@@ -4,7 +4,9 @@ import * as React from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import {
+  AlertCircle,
   ArrowRight,
+  CheckCircle2,
   Droplet,
   ImageUp,
   Loader2,
@@ -12,13 +14,13 @@ import {
   Mail,
   MapPin,
   MapPinned,
-  ShieldCheck,
   Trash2,
   UserPlus,
   UserRound,
 } from "lucide-react"
 
 import { AuthField } from "@/components/auth/auth-field"
+import { AuthRoleSelector } from "@/components/auth/auth-role-selector"
 import { AuthSelectField } from "@/components/auth/auth-select-field"
 import { Button } from "@/components/ui/button"
 import { UserAvatar } from "@/components/user-avatar"
@@ -31,6 +33,10 @@ import {
   isDistrictId,
   isUpazilaInDistrict,
 } from "@/lib/bangladesh-geo"
+import {
+  isPublicSignupRole,
+  type UserRole,
+} from "@/lib/roles"
 
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024
 const ALLOWED_AVATAR_TYPES = [
@@ -62,6 +68,16 @@ type AuthErrorLike = {
 function getSignUpErrorMessage(error: AuthErrorLike): string {
   const code = error.code?.toUpperCase()
   const message = error.message ?? ""
+
+  if (
+    code === "ADMIN_REGISTRATION_FORBIDDEN" ||
+    code === "ROLE_NOT_ALLOWED"
+  ) {
+    return (
+      message ||
+      "Admin accounts cannot be registered publicly. Please choose Donor or Volunteer."
+    )
+  }
 
   if (
     code === "USER_ALREADY_EXISTS" ||
@@ -102,8 +118,14 @@ function getSignUpErrorMessage(error: AuthErrorLike): string {
 const SignUpPage = () => {
   const router = useRouter()
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null)
-  const [isSubmitting, setIsSubmitting] = React.useState(false)
+  const [selectedRole, setSelectedRole] = React.useState<UserRole>("donor")
+  const [status, setStatus] = React.useState<
+    "idle" | "submitting" | "success"
+  >("idle")
   const submitLockRef = React.useRef(false)
+  const isSubmitting = status === "submitting"
+  const isSuccess = status === "success"
+  const isBusy = status !== "idle"
 
   const [name, setName] = React.useState("")
   const [bloodGroup, setBloodGroup] = React.useState("")
@@ -301,7 +323,6 @@ const SignUpPage = () => {
       name: String(formData.get("name") ?? "").trim(),
       email: String(formData.get("email") ?? "").trim().toLowerCase(),
       password: String(formData.get("password") ?? ""),
-      confirmPassword: String(formData.get("confirmPassword") ?? ""),
       callbackURL: "/dashboard",
     }
 
@@ -312,6 +333,13 @@ const SignUpPage = () => {
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email)) {
       setErrorMessage("Please enter a valid email address.")
+      return
+    }
+
+    if (!isPublicSignupRole(selectedRole)) {
+      setErrorMessage(
+        "Admin accounts cannot be registered publicly. Please choose Donor or Volunteer."
+      )
       return
     }
 
@@ -335,11 +363,6 @@ const SignUpPage = () => {
       return
     }
 
-    if (data.password !== data.confirmPassword) {
-      setErrorMessage("Passwords do not match.")
-      return
-    }
-
     if (isUploadingAvatar) {
       setErrorMessage("Please wait for your profile photo upload to finish.")
       return
@@ -353,7 +376,7 @@ const SignUpPage = () => {
     }
 
     submitLockRef.current = true
-    setIsSubmitting(true)
+    setStatus("submitting")
 
     try {
       const { data: signUpData, error } = await signUp.email({
@@ -364,18 +387,22 @@ const SignUpPage = () => {
         bloodGroup,
         district: districtId,
         upazila: upazilaId,
+        role: selectedRole,
       })
 
       if (error) {
         setErrorMessage(getSignUpErrorMessage(error))
+        setStatus("idle")
         return
       }
 
       if (!signUpData) {
         setErrorMessage("Unable to create your account. Please try again.")
+        setStatus("idle")
         return
       }
 
+      setStatus("success")
       router.push(data.callbackURL)
       router.refresh()
     } catch (error) {
@@ -383,9 +410,9 @@ const SignUpPage = () => {
       setErrorMessage(
         "Unable to reach the server. Please check your connection and try again."
       )
+      setStatus("idle")
     } finally {
       submitLockRef.current = false
-      setIsSubmitting(false)
     }
   }
 
@@ -406,13 +433,46 @@ const SignUpPage = () => {
       {errorMessage ? (
         <div
           role="alert"
-          className="mb-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
+          className="mb-5 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
         >
-          {errorMessage}
+          <AlertCircle
+            className="mt-0.5 size-4 shrink-0"
+            aria-hidden="true"
+          />
+          <span>{errorMessage}</span>
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="space-y-5">
+      {isSuccess ? (
+        <div
+          role="status"
+          className="mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
+        >
+          <CheckCircle2
+            className="mt-0.5 size-4 shrink-0"
+            aria-hidden="true"
+          />
+          <span>
+            Account created successfully. Redirecting to your dashboard...
+          </span>
+        </div>
+      ) : null}
+
+      <form onSubmit={handleSubmit} className="space-y-5" noValidate>
+        <AuthRoleSelector
+          value={selectedRole}
+          onChange={(role) => {
+            if (isPublicSignupRole(role)) {
+              setSelectedRole(role)
+            }
+          }}
+          legend="Register as"
+          hint="Admin accounts cannot be registered publicly. Only existing administrators can assign the Admin role."
+          lockedRoles={["admin"]}
+          lockedDescription="Assigned by admins"
+          disabled={isBusy}
+        />
+
         <AuthField
           id="signup-name"
           name="name"
@@ -422,7 +482,7 @@ const SignUpPage = () => {
           placeholder="Your full name"
           value={name}
           onChange={(event) => setName(event.target.value)}
-          disabled={isSubmitting}
+          disabled={isBusy}
           required
         />
 
@@ -434,7 +494,7 @@ const SignUpPage = () => {
           icon={Mail}
           autoComplete="email"
           placeholder="you@example.com"
-          disabled={isSubmitting}
+          disabled={isBusy}
           required
         />
 
@@ -484,7 +544,7 @@ const SignUpPage = () => {
                   className="sr-only"
                   aria-describedby="signup-avatar-hint signup-avatar-status"
                   onChange={handleAvatarChange}
-                  disabled={isSubmitting}
+                  disabled={isBusy}
                   tabIndex={-1}
                 />
                 <Button
@@ -492,7 +552,7 @@ const SignUpPage = () => {
                   variant="outline"
                   size="sm"
                   onClick={() => avatarInputRef.current?.click()}
-                  disabled={isSubmitting || isUploadingAvatar}
+                  disabled={isBusy || isUploadingAvatar}
                   className="h-9 rounded-xl px-3 text-xs"
                 >
                   <ImageUp className="size-3.5" aria-hidden="true" />
@@ -504,7 +564,7 @@ const SignUpPage = () => {
                     variant="ghost"
                     size="sm"
                     onClick={handleRemoveAvatar}
-                    disabled={isSubmitting}
+                    disabled={isBusy}
                     className="h-9 rounded-xl px-3 text-xs text-muted-foreground hover:text-foreground"
                   >
                     <Trash2 className="size-3.5" aria-hidden="true" />
@@ -571,7 +631,7 @@ const SignUpPage = () => {
           options={bloodGroupOptions}
           value={bloodGroup}
           onChange={(event) => setBloodGroup(event.target.value)}
-          disabled={isSubmitting}
+          disabled={isBusy}
           required
         />
 
@@ -587,7 +647,7 @@ const SignUpPage = () => {
               setDistrictId(event.target.value)
               setUpazilaId("")
             }}
-            disabled={isSubmitting}
+            disabled={isBusy}
             required
           />
 
@@ -600,7 +660,7 @@ const SignUpPage = () => {
             options={upazilaOptions}
             value={upazilaId}
             onChange={(event) => setUpazilaId(event.target.value)}
-            disabled={isSubmitting || !districtId}
+            disabled={isBusy || !districtId}
             required
           />
         </div>
@@ -615,34 +675,35 @@ const SignUpPage = () => {
           autoComplete="new-password"
           placeholder="Create a password"
           minLength={8}
-          disabled={isSubmitting}
-          required
-        />
-
-        <AuthField
-          id="signup-confirm-password"
-          name="confirmPassword"
-          label="Confirm password"
-          type="password"
-          icon={ShieldCheck}
-          autoComplete="new-password"
-          placeholder="Re-enter your password"
-          minLength={8}
-          disabled={isSubmitting}
+          disabled={isBusy}
           required
         />
 
         <Button
           type="submit"
           size="lg"
-          disabled={isSubmitting}
-          className="h-11 w-full gap-2 rounded-xl bg-red-600 text-sm font-semibold text-white shadow-lg shadow-red-600/20 hover:bg-red-700 focus-visible:ring-red-500/40"
+          disabled={isBusy}
+          className="h-11 w-full gap-2 rounded-xl bg-red-600 text-sm font-semibold text-white shadow-lg shadow-red-600/20 transition-all duration-200 hover:bg-red-700 focus-visible:ring-red-500/40 disabled:cursor-not-allowed disabled:opacity-70"
         >
-          {isSubmitting ? "Creating account..." : "Create account"}
-          <ArrowRight
-            className="size-4 transition-transform duration-200 group-hover/button:translate-x-0.5"
-            aria-hidden="true"
-          />
+          {isSubmitting ? (
+            <>
+              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              Creating account...
+            </>
+          ) : isSuccess ? (
+            <>
+              <CheckCircle2 className="size-4" aria-hidden="true" />
+              Account created
+            </>
+          ) : (
+            <>
+              Create account
+              <ArrowRight
+                className="size-4 transition-transform duration-200 group-hover/button:translate-x-0.5"
+                aria-hidden="true"
+              />
+            </>
+          )}
         </Button>
       </form>
 
