@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import {
   Ban,
   CheckCircle2,
@@ -55,6 +56,7 @@ function UserRoleBadge({ role }: { role: ManagedUser["role"] }) {
 }
 
 export function UsersManager({ currentUserId }: { currentUserId: string }) {
+  const router = useRouter()
   const [users, setUsers] = React.useState<ManagedUser[]>([])
   const [pagination, setPagination] = React.useState<UserPagination>({
     page: 1,
@@ -283,6 +285,7 @@ export function UsersManager({ currentUserId }: { currentUserId: string }) {
       )
       setFeedback({ tone: "success", message: successMessage })
       setReloadToken((token) => token + 1)
+      router.refresh()
       return true
     } catch (updateError) {
       setFeedback({

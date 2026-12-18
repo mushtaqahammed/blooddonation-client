@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import { useRouter } from "next/navigation"
 import {
   CircleDollarSign,
   HandCoins,
@@ -9,6 +10,10 @@ import {
   Trash2,
 } from "lucide-react"
 
+import {
+  FeedbackToast,
+  type FeedbackMessage,
+} from "@/components/dashboard/feedback-toast"
 import { Modal } from "@/components/dashboard/modal"
 import {
   EmptyState,
@@ -222,10 +227,11 @@ function FundingForm({
 }
 
 export function FundingManager({ role }: { role: "admin" | "volunteer" }) {
+  const router = useRouter()
   const [records, setRecords] = React.useState<FundingRecord[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
-  const [actionError, setActionError] = React.useState<string | null>(null)
+  const [feedback, setFeedback] = React.useState<FeedbackMessage | null>(null)
   const [reloadToken, setReloadToken] = React.useState(0)
   const [formState, setFormState] = React.useState<
     { mode: "create" } | { mode: "edit"; record: FundingRecord } | null
@@ -235,6 +241,7 @@ export function FundingManager({ role }: { role: "admin" | "volunteer" }) {
   const [isDeleting, setIsDeleting] = React.useState(false)
 
   const isAdmin = role === "admin"
+  const dismissFeedback = React.useCallback(() => setFeedback(null), [])
 
   React.useEffect(() => {
     const controller = new AbortController()
@@ -318,6 +325,13 @@ export function FundingManager({ role }: { role: "admin" | "volunteer" }) {
       )
     })
     setFormState(null)
+    setFeedback({
+      tone: "success",
+      message: isEdit
+        ? "Funding record updated successfully."
+        : "Funding record added successfully.",
+    })
+    router.refresh()
     return null
   }
 
@@ -328,7 +342,7 @@ export function FundingManager({ role }: { role: "admin" | "volunteer" }) {
 
     setIsDeleting(true)
     setDeleteError(null)
-    setActionError(null)
+    setFeedback(null)
 
     try {
       const response = await apiFetch(`/api/funding/${deleting.id}`, {
@@ -346,19 +360,55 @@ export function FundingManager({ role }: { role: "admin" | "volunteer" }) {
         current.filter((record) => record.id !== deleting.id)
       )
       setDeleting(null)
+      setFeedback({
+        tone: "success",
+        message: "Funding record deleted successfully.",
+      })
+      router.refresh()
     } catch (deleteRequestError) {
-      setDeleteError(
+      const message =
         deleteRequestError instanceof Error
           ? deleteRequestError.message
           : "Unable to delete the funding record."
-      )
+      setDeleteError(message)
+      setFeedback({ tone: "error", message })
     } finally {
       setIsDeleting(false)
     }
   }
 
+  function renderRecordActions(record: FundingRecord) {
+    return (
+      <div className="flex flex-wrap items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setFormState({ mode: "edit", record })}
+          aria-label={`Edit funding record ${record.title}`}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+        >
+          <Pencil className="size-3.5" aria-hidden="true" />
+          Edit
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            setDeleteError(null)
+            setDeleting(record)
+          }}
+          aria-label={`Delete funding record ${record.title}`}
+          className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/60"
+        >
+          <Trash2 className="size-3.5" aria-hidden="true" />
+          Delete
+        </button>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-5">
+      <FeedbackToast feedback={feedback} onDismiss={dismissFeedback} />
+
       <section
         aria-label="Funding summary"
         className="grid gap-4 sm:grid-cols-2"
@@ -378,13 +428,6 @@ export function FundingManager({ role }: { role: "admin" | "volunteer" }) {
           tone="red"
         />
       </section>
-
-      {actionError ? (
-        <ErrorBanner
-          message={actionError}
-          onRetry={() => setActionError(null)}
-        />
-      ) : null}
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -441,83 +484,114 @@ export function FundingManager({ role }: { role: "admin" | "volunteer" }) {
           }
         />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-border/70 bg-muted/35 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  <th className="px-5 py-3.5">Funding</th>
-                  <th className="px-5 py-3.5">Received</th>
-                  <th className="px-5 py-3.5">Recorded by</th>
-                  <th className="px-5 py-3.5 text-right">Amount</th>
-                  {isAdmin ? (
-                    <th className="px-5 py-3.5">Actions</th>
-                  ) : null}
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border/60">
-                {records.map((record) => (
-                  <tr
-                    key={record.id}
-                    className="align-top transition-colors hover:bg-muted/20"
-                  >
-                    <td className="px-5 py-4">
-                      <p className="font-semibold text-foreground">
-                        {record.title}
-                      </p>
-                      {record.note ? (
-                        <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
-                          {record.note}
-                        </p>
-                      ) : null}
-                    </td>
-                    <td className="px-5 py-4 text-xs text-muted-foreground">
-                      {formatDate(record.receivedDate)}
-                    </td>
-                    <td className="px-5 py-4 text-xs text-muted-foreground">
-                      {record.createdByName || "—"}
-                    </td>
-                    <td className="px-5 py-4 text-right text-sm font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
-                      {formatCurrency(record.amount)}
-                    </td>
+        <>
+          <div className="hidden overflow-hidden rounded-2xl border border-border/70 bg-card shadow-sm lg:block">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[680px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border/70 bg-muted/35 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <th className="px-5 py-3.5">Funding</th>
+                    <th className="px-5 py-3.5">Received</th>
+                    <th className="px-5 py-3.5">Recorded by</th>
+                    <th className="px-5 py-3.5 text-right">Amount</th>
                     {isAdmin ? (
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setFormState({ mode: "edit", record })
-                            }
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-semibold text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
-                          >
-                            <Pencil className="size-3.5" aria-hidden="true" />
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setDeleteError(null)
-                              setDeleting(record)
-                            }}
-                            className="inline-flex cursor-pointer items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-950/60"
-                          >
-                            <Trash2 className="size-3.5" aria-hidden="true" />
-                            Delete
-                          </button>
-                        </div>
-                      </td>
+                      <th className="px-5 py-3.5">Actions</th>
                     ) : null}
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-border/60">
+                  {records.map((record) => (
+                    <tr
+                      key={record.id}
+                      className="align-top transition-colors hover:bg-muted/20"
+                    >
+                      <td className="px-5 py-4">
+                        <p className="font-semibold text-foreground">
+                          {record.title}
+                        </p>
+                        {record.note ? (
+                          <p className="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
+                            {record.note}
+                          </p>
+                        ) : null}
+                      </td>
+                      <td className="px-5 py-4 text-xs text-muted-foreground">
+                        {formatDate(record.receivedDate)}
+                      </td>
+                      <td className="px-5 py-4 text-xs text-muted-foreground">
+                        {record.createdByName || "—"}
+                      </td>
+                      <td className="px-5 py-4 text-right text-sm font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
+                        {formatCurrency(record.amount)}
+                      </td>
+                      {isAdmin ? (
+                        <td className="px-5 py-4">
+                          {renderRecordActions(record)}
+                        </td>
+                      ) : null}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {isLoading ? (
+              <p className="border-t border-border/60 px-5 py-2.5 text-xs text-muted-foreground">
+                Updating results...
+              </p>
+            ) : null}
           </div>
-          {isLoading ? (
-            <p className="border-t border-border/60 px-5 py-2.5 text-xs text-muted-foreground">
-              Updating results...
-            </p>
-          ) : null}
-        </div>
+
+          <div className="space-y-3 lg:hidden">
+            {records.map((record) => (
+              <article
+                key={record.id}
+                className="rounded-2xl border border-border/70 bg-card p-4 shadow-sm"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-foreground">
+                      {record.title}
+                    </p>
+                    {record.note ? (
+                      <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                        {record.note}
+                      </p>
+                    ) : null}
+                  </div>
+                  <p className="shrink-0 text-sm font-bold text-emerald-600 tabular-nums dark:text-emerald-400">
+                    {formatCurrency(record.amount)}
+                  </p>
+                </div>
+
+                <dl className="mt-3 grid grid-cols-2 gap-3 rounded-xl bg-muted/30 p-3 text-xs">
+                  <div>
+                    <dt className="text-muted-foreground">Received</dt>
+                    <dd className="mt-0.5 font-medium text-foreground">
+                      {formatDate(record.receivedDate)}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-muted-foreground">Recorded by</dt>
+                    <dd className="mt-0.5 font-medium text-foreground">
+                      {record.createdByName || "—"}
+                    </dd>
+                  </div>
+                </dl>
+
+                {isAdmin ? (
+                  <div className="mt-3 border-t border-border/60 pt-3">
+                    {renderRecordActions(record)}
+                  </div>
+                ) : null}
+              </article>
+            ))}
+            {isLoading ? (
+              <p className="text-xs text-muted-foreground">
+                Updating results...
+              </p>
+            ) : null}
+          </div>
+        </>
       )}
 
       <Modal

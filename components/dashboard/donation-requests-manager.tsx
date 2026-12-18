@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import {
   CheckCircle2,
   Droplets,
@@ -16,6 +17,10 @@ import {
   DonationRequestForm,
   type DonationRequestFormValues,
 } from "@/components/dashboard/donation-request-form"
+import {
+  FeedbackToast,
+  type FeedbackMessage,
+} from "@/components/dashboard/feedback-toast"
 import { Modal } from "@/components/dashboard/modal"
 import {
   BloodGroupBadge,
@@ -44,10 +49,12 @@ import { cn } from "@/lib/utils"
 type ManagerRole = "donor" | "admin" | "volunteer"
 
 export function DonationRequestsManager({ role }: { role: ManagerRole }) {
+  const router = useRouter()
   const [requests, setRequests] = React.useState<DonationRequest[]>([])
   const [isLoading, setIsLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [actionError, setActionError] = React.useState<string | null>(null)
+  const [feedback, setFeedback] = React.useState<FeedbackMessage | null>(null)
   const [filters, setFilters] = React.useState({
     search: "",
     status: "",
@@ -60,6 +67,8 @@ export function DonationRequestsManager({ role }: { role: ManagerRole }) {
   const [deleteError, setDeleteError] = React.useState<string | null>(null)
   const [isDeleting, setIsDeleting] = React.useState(false)
   const [busyId, setBusyId] = React.useState<string | null>(null)
+
+  const dismissFeedback = React.useCallback(() => setFeedback(null), [])
 
   React.useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -142,6 +151,7 @@ export function DonationRequestsManager({ role }: { role: ManagerRole }) {
     }
 
     setActionError(null)
+    setFeedback(null)
     setBusyId(request.id)
 
     try {
@@ -162,12 +172,18 @@ export function DonationRequestsManager({ role }: { role: ManagerRole }) {
       setRequests((current) =>
         current.map((item) => (item.id === updated.id ? updated : item))
       )
+      setFeedback({
+        tone: "success",
+        message: `Donation request marked as ${DONATION_STATUS_LABELS[status].toLowerCase()}.`,
+      })
+      router.refresh()
     } catch (updateError) {
-      setActionError(
+      const message =
         updateError instanceof Error
           ? updateError.message
           : "Unable to update the request status."
-      )
+      setActionError(message)
+      setFeedback({ tone: "error", message })
     } finally {
       setBusyId(null)
     }
@@ -196,6 +212,11 @@ export function DonationRequestsManager({ role }: { role: ManagerRole }) {
       current.map((item) => (item.id === updated.id ? updated : item))
     )
     setEditing(null)
+    setFeedback({
+      tone: "success",
+      message: "Donation request updated successfully.",
+    })
+    router.refresh()
     return null
   }
 
@@ -206,6 +227,7 @@ export function DonationRequestsManager({ role }: { role: ManagerRole }) {
 
     setIsDeleting(true)
     setDeleteError(null)
+    setFeedback(null)
 
     try {
       const response = await apiFetch(`/api/donation-requests/${deleting.id}`, {
@@ -223,12 +245,18 @@ export function DonationRequestsManager({ role }: { role: ManagerRole }) {
         current.filter((item) => item.id !== deleting.id)
       )
       setDeleting(null)
+      setFeedback({
+        tone: "success",
+        message: "Donation request deleted successfully.",
+      })
+      router.refresh()
     } catch (deleteRequestError) {
-      setDeleteError(
+      const message =
         deleteRequestError instanceof Error
           ? deleteRequestError.message
           : "Unable to delete the donation request."
-      )
+      setDeleteError(message)
+      setFeedback({ tone: "error", message })
     } finally {
       setIsDeleting(false)
     }
@@ -325,6 +353,8 @@ export function DonationRequestsManager({ role }: { role: ManagerRole }) {
 
   return (
     <div className="space-y-4">
+      <FeedbackToast feedback={feedback} onDismiss={dismissFeedback} />
+
       {actionError ? (
         <ErrorBanner
           message={actionError}

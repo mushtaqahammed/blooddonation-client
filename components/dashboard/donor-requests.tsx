@@ -8,6 +8,7 @@ import {
   Droplets,
   Eye,
   Pencil,
+  Play,
   Plus,
   Search,
   Trash2,
@@ -72,6 +73,7 @@ export function DonorRequestsTable({
   onEdit,
   onDelete,
   detailsBasePath,
+  variant = "donor",
 }: {
   requests: DonationRequest[]
   busyId: string | null
@@ -79,17 +81,50 @@ export function DonorRequestsTable({
   onEdit: (request: DonationRequest) => void
   onDelete: (request: DonationRequest) => void
   detailsBasePath?: string
+  variant?: "donor" | "admin"
 }) {
   const getDetailsHref = buildDetailsHref(detailsBasePath)
   function renderActions(request: DonationRequest) {
     return (
       <div className="flex flex-wrap items-center gap-1.5">
+        {variant === "admin" && request.status === "pending" ? (
+          <>
+            <button
+              type="button"
+              onClick={() => onStatusChange(request, "inprogress")}
+              disabled={busyId === request.id}
+              aria-label={`Mark ${request.recipientName} request as in progress`}
+              className={cn(
+                actionButtonClass,
+                "border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 focus-visible:ring-sky-500 dark:border-sky-900/60 dark:bg-sky-950/40 dark:text-sky-300 dark:hover:bg-sky-950/60"
+              )}
+            >
+              <Play className="size-3.5" aria-hidden="true" />
+              Start
+            </button>
+            <button
+              type="button"
+              onClick={() => onStatusChange(request, "canceled")}
+              disabled={busyId === request.id}
+              aria-label={`Cancel ${request.recipientName} request`}
+              className={cn(
+                actionButtonClass,
+                "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
+              )}
+            >
+              <XCircle className="size-3.5" aria-hidden="true" />
+              Cancel
+            </button>
+          </>
+        ) : null}
+
         {request.status === "inprogress" ? (
           <>
             <button
               type="button"
               onClick={() => onStatusChange(request, "done")}
               disabled={busyId === request.id}
+              aria-label={`Mark ${request.recipientName} request as done`}
               className={cn(
                 actionButtonClass,
                 "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 focus-visible:ring-emerald-500 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/60"
@@ -102,6 +137,7 @@ export function DonorRequestsTable({
               type="button"
               onClick={() => onStatusChange(request, "canceled")}
               disabled={busyId === request.id}
+              aria-label={`Cancel ${request.recipientName} request`}
               className={cn(
                 actionButtonClass,
                 "border-border bg-background text-muted-foreground hover:bg-muted hover:text-foreground"
@@ -341,9 +377,13 @@ function useDonorRequestMutations({
       setFeedback({
         tone: "success",
         message:
-          status === "done"
-            ? "Donation request marked as done."
-            : "Donation request canceled.",
+          status === "inprogress"
+            ? "Donation request marked as in progress."
+            : status === "done"
+              ? "Donation request marked as done."
+              : status === "canceled"
+                ? "Donation request canceled."
+                : "Donation request status updated.",
       })
       router.refresh()
       onAfterMutation?.()
@@ -808,9 +848,7 @@ function RequestsBrowser({
           }}
           className={cn(selectClassName, "sm:w-44")}
         >
-          <option value="">
-            {variant === "admin" ? "All" : "All statuses"}
-          </option>
+          <option value="">All statuses</option>
           {DONATION_STATUSES.map((status) => (
             <option key={status} value={status}>
               {DONATION_STATUS_LABELS[status]}
@@ -888,6 +926,7 @@ function RequestsBrowser({
               controller.setDeleting(request)
             }}
             detailsBasePath={detailsBasePath}
+            variant={variant}
           />
 
           {isLoading ? (
