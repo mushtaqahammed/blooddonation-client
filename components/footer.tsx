@@ -9,9 +9,8 @@ import {
 } from "lucide-react"
 
 import { BrandLogo } from "@/components/brand-logo"
+import { CONTACT_INFO, getContactPhoneHref } from "@/lib/contact"
 import { cn } from "@/lib/utils"
-
-const SUPPORT_EMAIL = "support@lifedrop.app"
 
 const quickLinks = [
   { label: "Home", href: "/" },
@@ -131,13 +130,13 @@ export function Footer() {
             <ul className="mt-4 space-y-3 text-sm">
               <li>
                 <a
-                  href={`mailto:${SUPPORT_EMAIL}`}
+                  href={`mailto:${CONTACT_INFO.email}`}
                   className="group inline-flex items-center gap-2.5 font-medium text-foreground transition-colors hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-background dark:hover:text-red-400"
                 >
                   <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-red-50 text-red-600 transition-colors group-hover:bg-red-100 dark:bg-red-950/30 dark:text-red-400 dark:group-hover:bg-red-950/50">
                     <Mail className="size-4" aria-hidden="true" />
                   </span>
-                  <span className="break-all">{SUPPORT_EMAIL}</span>
+                  <span className="break-all">{CONTACT_INFO.email}</span>
                 </a>
               </li>
               <li className="flex items-start gap-2.5 text-muted-foreground">
@@ -158,10 +157,10 @@ export function Footer() {
               <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
                 Call{" "}
                 <a
-                  href="tel:999"
+                  href={getContactPhoneHref()}
                   className="font-semibold text-red-600 underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 dark:text-red-400"
                 >
-                  999
+                  {CONTACT_INFO.phone}
                 </a>{" "}
                 or visit your nearest hospital immediately.
               </p>

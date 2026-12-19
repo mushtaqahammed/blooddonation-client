@@ -5,6 +5,7 @@ import {
   ShieldCheck,
 } from "lucide-react"
 
+import { ContactSection } from "@/components/contact-section"
 import { HomeHero } from "@/components/home-hero"
 import {
   UrgentRequestsSection,
@@ -69,6 +70,8 @@ export default function Page() {
       <Suspense fallback={<UrgentRequestsSkeleton />}>
         <UrgentRequestsSection />
       </Suspense>
+
+      <ContactSection />
     </main>
   )
 }
