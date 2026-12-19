@@ -1,3 +1,4 @@
+import { Suspense } from "react"
 import {
   Droplets,
   HeartHandshake,
@@ -5,6 +6,13 @@ import {
 } from "lucide-react"
 
 import { HomeHero } from "@/components/home-hero"
+import {
+  UrgentRequestsSection,
+  UrgentRequestsSkeleton,
+} from "@/components/urgent-requests-section"
+
+// The urgent requests section fetches live public request data on every visit.
+export const dynamic = "force-dynamic"
 
 const highlights = [
   {
@@ -57,6 +65,10 @@ export default function Page() {
           </article>
         ))}
       </section>
+
+      <Suspense fallback={<UrgentRequestsSkeleton />}>
+        <UrgentRequestsSection />
+      </Suspense>
     </main>
   )
 }

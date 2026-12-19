@@ -198,9 +198,20 @@ export function AccountStatusBadge({ status }: { status: UserStatus }) {
   )
 }
 
-export function BloodGroupBadge({ group }: { group: string }) {
+export function BloodGroupBadge({
+  group,
+  className,
+}: {
+  group: string
+  className?: string
+}) {
   return (
-    <span className="inline-flex min-w-11 items-center justify-center rounded-xl bg-red-600 px-2.5 py-1 text-xs font-bold text-white shadow-sm shadow-red-600/20">
+    <span
+      className={cn(
+        "inline-flex min-w-11 items-center justify-center rounded-xl bg-red-600 px-2.5 py-1 text-xs font-bold text-white shadow-sm shadow-red-600/20",
+        className
+      )}
+    >
       {group}
     </span>
   )
