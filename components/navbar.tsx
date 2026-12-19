@@ -101,6 +101,7 @@ export function Navbar({
             >
               <DesktopNavLink href="/find-donors" label="Find Donors" />
               <DesktopNavLink href="/donation-requests" label="Donation Requests" />
+              <DesktopNavLink href="/payment" label="Payment" />
               {isLoggedIn && roleLinks.canViewFunding ? (
                 <DesktopNavLink href={roleLinks.fundingHref} label="Funding" />
               ) : null}
@@ -394,6 +395,11 @@ function MobileMenu({
             <MobileNavLink
               href="/donation-requests"
               label="Donation Requests"
+              onClick={closeMenu}
+            />
+            <MobileNavLink
+              href="/payment"
+              label="Payment"
               onClick={closeMenu}
             />
             {isLoggedIn ? (

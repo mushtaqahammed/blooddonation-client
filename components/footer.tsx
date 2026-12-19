@@ -16,6 +16,7 @@ const quickLinks = [
   { label: "Home", href: "/" },
   { label: "Find Donors", href: "/find-donors" },
   { label: "Donation Requests", href: "/donation-requests" },
+  { label: "Make a Payment", href: "/payment" },
   { label: "How It Works", href: "/#how-it-works" },
   { label: "Sign In", href: "/sign-in" },
   { label: "Create Account", href: "/sign-up" },
@@ -24,6 +25,7 @@ const quickLinks = [
 const resourceLinks = [
   { label: "Find Blood Donors", href: "/find-donors" },
   { label: "Find Donation Requests", href: "/donation-requests" },
+  { label: "Make a Payment", href: "/payment" },
   { label: "Become a Donor", href: "/sign-up" },
   { label: "Volunteer With Us", href: "/sign-up" },
   { label: "Funding & Contributions", href: "/funding" },
