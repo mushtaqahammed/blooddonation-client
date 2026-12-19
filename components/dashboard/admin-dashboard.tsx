@@ -19,7 +19,7 @@ export function AdminDashboard({
   stats: AdminStats
 }) {
   const hasData =
-    stats.totalDonors > 0 ||
+    stats.totalUsers > 0 ||
     stats.totalFunding > 0 ||
     stats.totalRequests > 0
 
@@ -52,9 +52,11 @@ export function AdminDashboard({
         className="grid gap-4 md:grid-cols-3"
       >
         <StatCard
-          label="Total Users (Donors)"
-          value={stats.totalDonors}
-          hint="Active donor accounts"
+          label="Total Users"
+          value={stats.totalUsers}
+          hint={`${stats.totalDonors} active ${
+            stats.totalDonors === 1 ? "donor" : "donors"
+          }`}
           icon={Users}
           tone="red"
         />

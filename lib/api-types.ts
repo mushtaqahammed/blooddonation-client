@@ -34,6 +34,7 @@ export type UserPagination = {
 }
 
 export type OverviewStats = {
+  totalUsers: number
   totalDonors: number
   totalVolunteers: number
   totalAdmins: number
@@ -50,6 +51,7 @@ export type OverviewStats = {
 }
 
 export type AdminStats = {
+  totalUsers: number
   totalDonors: number
   totalFunding: number
   totalFundingRecords: number

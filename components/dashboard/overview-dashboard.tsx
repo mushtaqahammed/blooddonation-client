@@ -54,9 +54,11 @@ export function OverviewDashboard({
         className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
         <StatCard
-          label="Total Donors"
-          value={stats.totalDonors}
-          hint="Active donor accounts"
+          label="Total Users"
+          value={stats.totalUsers}
+          hint={`${stats.totalDonors} active ${
+            stats.totalDonors === 1 ? "donor" : "donors"
+          }`}
           icon={Users}
           tone="red"
         />
@@ -70,7 +72,7 @@ export function OverviewDashboard({
           tone="emerald"
         />
         <StatCard
-          label="Total Donation Requests"
+          label="Total Blood Donation Requests"
           value={stats.totalRequests}
           hint={`${stats.inProgressRequests} currently in progress`}
           icon={ClipboardList}

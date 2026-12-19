@@ -3,8 +3,13 @@ import { redirect } from "next/navigation"
 import { requireDashboardAccess } from "@/lib/auth-server"
 
 export default async function AdminAllDonationRequestsAliasPage() {
-  await requireDashboardAccess("/dashboard/all-blood-donation-request", [
-    "admin",
-  ])
-  redirect("/dashboard/admin/all-blood-donation-requests")
+  const user = await requireDashboardAccess(
+    "/dashboard/all-blood-donation-request",
+    ["admin", "volunteer"]
+  )
+  redirect(
+    user.role === "admin"
+      ? "/dashboard/admin/all-blood-donation-requests"
+      : "/dashboard/volunteer/all-blood-donation-requests"
+  )
 }

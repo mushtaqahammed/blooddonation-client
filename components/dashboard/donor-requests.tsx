@@ -240,18 +240,14 @@ function DonorRequestsTable({
                     <StatusBadge status={request.status} />
                   </td>
                   <td className="px-5 py-4 text-xs leading-relaxed">
-                    {request.status === "inprogress" ? (
-                      <>
-                        <p className="font-semibold text-foreground">
-                          {request.donorName}
-                        </p>
-                        <p className="mt-0.5 break-all text-muted-foreground">
-                          {request.donorEmail ?? ""}
-                        </p>
-                      </>
-                    ) : (
-                      <span className="text-muted-foreground">—</span>
-                    )}
+                    <p className="font-semibold text-foreground">
+                      {request.donorName || "—"}
+                    </p>
+                    {request.donorEmail ? (
+                      <p className="mt-0.5 break-all text-muted-foreground">
+                        {request.donorEmail}
+                      </p>
+                    ) : null}
                   </td>
                   <td className="px-5 py-4">{renderActions(request)}</td>
                 </tr>
@@ -301,17 +297,17 @@ function DonorRequestsTable({
                   </span>
                 </dd>
               </div>
-              {request.status === "inprogress" ? (
-                <div className="col-span-2">
-                  <dt className="text-muted-foreground">Donor information</dt>
-                  <dd className="mt-0.5 font-medium text-foreground">
-                    {request.donorName}
-                  </dd>
+              <div className="col-span-2">
+                <dt className="text-muted-foreground">Donor information</dt>
+                <dd className="mt-0.5 font-medium text-foreground">
+                  {request.donorName || "—"}
+                </dd>
+                {request.donorEmail ? (
                   <dd className="break-all text-muted-foreground">
-                    {request.donorEmail ?? ""}
+                    {request.donorEmail}
                   </dd>
-                </div>
-              ) : null}
+                ) : null}
+              </div>
             </dl>
 
             <div className="mt-3 border-t border-border/60 pt-3">
@@ -604,10 +600,6 @@ export function DonorRecentRequests({
     },
   })
 
-  if (requests.length === 0) {
-    return null
-  }
-
   return (
     <>
       <section aria-label="Recent donation requests" className="space-y-3">
@@ -621,23 +613,43 @@ export function DonorRecentRequests({
             </p>
           </div>
           <Link
-            href="/dashboard/donor/my-donation-requests"
+            href="/dashboard/my-donation-requests"
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300"
           >
             View all
           </Link>
         </div>
 
-        <DonorRequestsTable
-          requests={requests}
-          busyId={controller.busyId}
-          onStatusChange={controller.updateStatus}
-          onEdit={controller.setEditing}
-          onDelete={(request) => {
-            controller.setDeleteError(null)
-            controller.setDeleting(request)
-          }}
-        />
+        {requests.length > 0 ? (
+          <DonorRequestsTable
+            requests={requests}
+            busyId={controller.busyId}
+            onStatusChange={controller.updateStatus}
+            onEdit={controller.setEditing}
+            onDelete={(request) => {
+              controller.setDeleteError(null)
+              controller.setDeleting(request)
+            }}
+          />
+        ) : (
+          <EmptyState
+            icon={Droplets}
+            title="No donation requests yet"
+            description="Create your first blood donation request and it will appear here."
+            action={
+              <Link
+                href="/dashboard/create-donation-request"
+                className={cn(
+                  buttonVariants({ size: "lg" }),
+                  "h-10 gap-2 rounded-xl bg-red-600 px-4 font-semibold text-white hover:bg-red-700"
+                )}
+              >
+                <Plus className="size-4" aria-hidden="true" />
+                Create Donation Request
+              </Link>
+            }
+          />
+        )}
       </section>
 
       <DonorRequestDialogs controller={controller} requester={requester} />

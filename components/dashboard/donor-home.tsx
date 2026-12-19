@@ -57,7 +57,7 @@ export function DonorHome({
                 "h-10 gap-2 rounded-xl px-4 font-semibold hover:border-red-200 hover:bg-red-50 hover:text-red-700 dark:hover:border-red-900/60 dark:hover:bg-red-950/30 dark:hover:text-red-300"
               )}
             >
-              View all donation requests
+              View My All Requests
               <ArrowRight className="size-4" aria-hidden="true" />
             </Link>
           </div>
@@ -108,12 +108,10 @@ export function DonorHome({
         />
       </section>
 
-      {stats.recentRequests.length > 0 ? (
-        <DonorRecentRequests
-          requests={stats.recentRequests}
-          requester={{ name: user.name, email: user.email }}
-        />
-      ) : null}
+      <DonorRecentRequests
+        requests={stats.recentRequests}
+        requester={{ name: user.name, email: user.email }}
+      />
     </div>
   )
 }

@@ -6,17 +6,14 @@ import { ChevronRight } from "lucide-react"
 import { UserAvatar } from "@/components/user-avatar"
 import { SidebarTrigger } from "@/components/ui/sidebar"
 import type { DashboardUser } from "@/lib/auth-server"
-import { getDashboardMenu } from "@/lib/dashboard-menu"
+import { getDashboardMenu, isMenuItemActive } from "@/lib/dashboard-menu"
 import { ROLE_LABELS } from "@/lib/roles"
 
 export function DashboardHeader({ user }: { user: DashboardUser }) {
   const pathname = usePathname()
   const menuItems = getDashboardMenu(user.role)
-  const currentItem = menuItems.find(
-    (item) =>
-      pathname === item.url ||
-      (item.url !== `/dashboard/${user.role}` &&
-        pathname.startsWith(`${item.url}/`))
+  const currentItem = menuItems.find((item) =>
+    isMenuItemActive(pathname, user.role, item.url)
   )
   const pageTitle = currentItem?.name ?? "Dashboard"
 

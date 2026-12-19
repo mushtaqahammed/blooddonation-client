@@ -18,34 +18,31 @@ type DashboardMenuItem = {
   icon: LucideIcon
 }
 
-const menuItemsByRole: Record<
-  UserRole,
-  readonly DashboardMenuItem[]
-> = {
+const menuItemsByRole: Record<UserRole, readonly DashboardMenuItem[]> = {
   admin: [
     {
       name: "Dashboard Home",
-      url: "/dashboard/admin",
+      url: "/dashboard",
       icon: LayoutDashboard,
     },
     {
-      name: "Profile",
-      url: "/dashboard/admin/profile",
+      name: "My Profile",
+      url: "/dashboard/profile",
       icon: UserRound,
     },
     {
       name: "All Users",
-      url: "/dashboard/admin/all-users",
+      url: "/dashboard/all-users",
       icon: Users,
     },
     {
       name: "All Blood Donation Requests",
-      url: "/dashboard/admin/all-blood-donation-requests",
+      url: "/dashboard/all-blood-donation-request",
       icon: Droplets,
     },
     {
       name: "Funding",
-      url: "/dashboard/admin/funding",
+      url: "/dashboard/funding",
       icon: HandCoins,
     },
     {
@@ -57,22 +54,22 @@ const menuItemsByRole: Record<
   donor: [
     {
       name: "Dashboard Home",
-      url: "/dashboard/donor",
+      url: "/dashboard",
       icon: LayoutDashboard,
     },
     {
-      name: "Profile",
-      url: "/dashboard/donor/profile",
+      name: "My Profile",
+      url: "/dashboard/profile",
       icon: UserRound,
     },
     {
       name: "My Donation Requests",
-      url: "/dashboard/donor/my-donation-requests",
+      url: "/dashboard/my-donation-requests",
       icon: ClipboardList,
     },
     {
       name: "Create Donation Request",
-      url: "/dashboard/donor/create-donation-request",
+      url: "/dashboard/create-donation-request",
       icon: FilePlus2,
     },
     {
@@ -84,22 +81,22 @@ const menuItemsByRole: Record<
   volunteer: [
     {
       name: "Dashboard Home",
-      url: "/dashboard/volunteer",
+      url: "/dashboard",
       icon: LayoutDashboard,
     },
     {
-      name: "Profile",
-      url: "/dashboard/volunteer/profile",
+      name: "My Profile",
+      url: "/dashboard/profile",
       icon: UserRound,
     },
     {
       name: "All Blood Donation Requests",
-      url: "/dashboard/volunteer/all-blood-donation-requests",
+      url: "/dashboard/all-blood-donation-request",
       icon: Droplets,
     },
     {
       name: "Funding",
-      url: "/dashboard/volunteer/funding",
+      url: "/dashboard/funding",
       icon: HandCoins,
     },
     {
@@ -114,14 +111,48 @@ export function getDashboardMenu(role: UserRole) {
   return menuItemsByRole[role]
 }
 
+function getMenuMatchPaths(role: UserRole, url: string) {
+  if (url === "/dashboard/profile") {
+    return [`/dashboard/${role}/profile`]
+  }
+
+  if (url === "/dashboard/funding") {
+    return [`/dashboard/${role}/funding`]
+  }
+
+  if (url === "/dashboard/all-users") {
+    return ["/dashboard/admin/all-users"]
+  }
+
+  if (url === "/dashboard/all-blood-donation-request") {
+    return [
+      role === "admin"
+        ? "/dashboard/admin/all-blood-donation-requests"
+        : "/dashboard/volunteer/all-blood-donation-requests",
+    ]
+  }
+
+  if (url === "/dashboard/my-donation-requests") {
+    return ["/dashboard/donor/my-donation-requests"]
+  }
+
+  if (url === "/dashboard/create-donation-request") {
+    return ["/dashboard/donor/create-donation-request"]
+  }
+
+  return []
+}
+
 export function isMenuItemActive(
   pathname: string,
   role: UserRole,
   url: string
 ) {
-  if (url === `/dashboard/${role}`) {
-    return pathname === url
+  if (url === "/dashboard") {
+    return pathname === "/dashboard" || pathname === `/dashboard/${role}`
   }
 
-  return pathname === url || pathname.startsWith(`${url}/`)
+  return [url, ...getMenuMatchPaths(role, url)].some(
+    (path) => pathname === path || pathname.startsWith(`${path}/`)
+  )
 }
