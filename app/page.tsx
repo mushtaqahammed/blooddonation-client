@@ -1,13 +1,10 @@
-import Link from "next/link"
 import {
-  ArrowRight,
   Droplets,
   HeartHandshake,
   ShieldCheck,
 } from "lucide-react"
 
-import { buttonVariants } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
+import { HomeHero } from "@/components/home-hero"
 
 const highlights = [
   {
@@ -38,45 +35,7 @@ export default function Page() {
         className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,var(--color-red-100),transparent_55%)] dark:bg-[radial-gradient(ellipse_at_top_right,rgba(127,29,29,0.28),transparent_55%)]"
       />
 
-      <section className="mx-auto flex max-w-7xl flex-col items-start gap-8 px-4 py-16 sm:px-6 md:py-24 lg:px-8">
-        <span className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-red-700 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-300">
-          <Droplets className="size-3.5" aria-hidden="true" />
-          Every drop counts
-        </span>
-
-        <div className="max-w-3xl space-y-5">
-          <h1 className="text-4xl font-bold tracking-tight text-balance sm:text-5xl lg:text-6xl">
-            Give blood.{" "}
-            <span className="text-red-600 dark:text-red-500">Give life.</span>
-          </h1>
-          <p className="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            LifeDrop connects generous donors with people who need blood the
-            most. Find a donation request near you and make a difference today.
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <Link
-            href="/donation-requests"
-            className={cn(
-              buttonVariants({ size: "lg" }),
-              "h-11 gap-2 rounded-full bg-red-600 px-6 text-sm font-semibold text-white shadow-lg shadow-red-600/25 hover:bg-red-700 focus-visible:ring-red-500/40"
-            )}
-          >
-            View donation requests
-            <ArrowRight className="size-4" aria-hidden="true" />
-          </Link>
-          <Link
-            href="#how-it-works"
-            className={cn(
-              buttonVariants({ variant: "outline", size: "lg" }),
-              "h-11 rounded-full px-6 text-sm font-semibold"
-            )}
-          >
-            How it works
-          </Link>
-        </div>
-      </section>
+      <HomeHero />
 
       <section
         id="how-it-works"
