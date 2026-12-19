@@ -39,7 +39,7 @@ export function BrandLogo({
   )
 }
 
-export function LogoMark({
+function LogoMark({
   className,
   gradientId = "lifedrop-logo-gradient",
 }: {

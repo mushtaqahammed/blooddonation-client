@@ -1,6 +1,6 @@
 export const AUTH_COOKIE_NAME = "lifedrop_token"
 
-export const API_BASE_URL = (
+const API_BASE_URL = (
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5000"
 ).replace(/\/+$/, "")
 

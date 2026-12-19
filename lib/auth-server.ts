@@ -12,7 +12,7 @@ import {
   type UserStatus,
 } from "@/lib/roles"
 
-export type CurrentSession = {
+type CurrentSession = {
   user: SessionUser
 }
 
@@ -70,7 +70,7 @@ export type DashboardUser = {
   upazila: string
 }
 
-export type DashboardAccessResult =
+type DashboardAccessResult =
   | { state: "unauthenticated" }
   | {
       state: "blocked"
@@ -146,20 +146,6 @@ export async function requireDashboardAccess(
 
   if (allowedRoles && !allowedRoles.includes(access.user.role)) {
     redirect(getDashboardHome(access.user.role))
-  }
-
-  return access.user
-}
-
-export async function requireDashboardUser(path: string) {
-  const access = await getDashboardAccess()
-
-  if (access.state === "unauthenticated") {
-    redirect(`/sign-in?redirect=${encodeURIComponent(path)}`)
-  }
-
-  if (access.state !== "ok") {
-    redirect("/dashboard/unavailable")
   }
 
   return access.user

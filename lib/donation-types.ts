@@ -14,7 +14,7 @@ export const DONATION_STATUS_LABELS: Record<DonationStatus, string> = {
   canceled: "Canceled",
 }
 
-export const URGENCY_LEVELS = ["normal", "urgent", "critical"] as const
+const URGENCY_LEVELS = ["normal", "urgent", "critical"] as const
 
 export type UrgencyLevel = (typeof URGENCY_LEVELS)[number]
 

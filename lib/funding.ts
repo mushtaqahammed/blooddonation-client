@@ -94,7 +94,7 @@ export function formatFundingDate(value: string) {
   }).format(date)
 }
 
-export type FundingAmountValidation =
+type FundingAmountValidation =
   | { ok: true; amount: string; value: number }
   | { ok: false; error: string }
 

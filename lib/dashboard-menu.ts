@@ -12,13 +12,13 @@ import {
 
 import type { UserRole } from "@/lib/roles"
 
-export type DashboardMenuItem = {
+type DashboardMenuItem = {
   name: string
   url: string
   icon: LucideIcon
 }
 
-export const menuItemsByRole: Record<
+const menuItemsByRole: Record<
   UserRole,
   readonly DashboardMenuItem[]
 > = {
@@ -124,9 +124,4 @@ export function isMenuItemActive(
   }
 
   return pathname === url || pathname.startsWith(`${url}/`)
-}
-
-export function getRoleFromDashboardPath(pathname: string) {
-  const match = /^\/dashboard\/(admin|donor|volunteer)(?:\/|$)/.exec(pathname)
-  return match ? (match[1] as UserRole) : null
 }

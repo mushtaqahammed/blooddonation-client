@@ -590,9 +590,6 @@ export function isDistrictId(value: string): boolean {
   return districts.some((district) => district.id === value)
 }
 
-export function isUpazilaId(value: string): boolean {
-  return upazilas.some((upazila) => upazila.id === value)
-}
 
 export function isUpazilaInDistrict(
   upazilaId: string,

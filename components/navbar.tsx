@@ -23,7 +23,7 @@ import type { SessionUser } from "@/lib/api-types"
 import { isUserRole, type UserRole } from "@/lib/roles"
 import { cn } from "@/lib/utils"
 
-export type NavbarUser = {
+type NavbarUser = {
   name?: string | null
   email?: string | null
   image?: string | null

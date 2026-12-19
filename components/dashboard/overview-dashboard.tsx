@@ -12,6 +12,7 @@ import {
   MonthlyRequestsChart,
   StatusBreakdown,
 } from "@/components/dashboard/charts"
+import { DashboardAutoRefresh } from "@/components/dashboard/dashboard-auto-refresh"
 import { RoleBadge, StatCard } from "@/components/dashboard/ui"
 import type { DashboardUser } from "@/lib/auth-server"
 import type { OverviewStats } from "@/lib/api-types"
@@ -26,6 +27,7 @@ export function OverviewDashboard({
 }) {
   return (
     <div className="space-y-6">
+      <DashboardAutoRefresh />
       <section className="flex flex-col gap-4 rounded-2xl border border-border/70 bg-card p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-7">
         <div className="min-w-0">
           <div className="flex items-center gap-2">

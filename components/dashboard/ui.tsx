@@ -48,7 +48,7 @@ const statTones = {
   slate: "bg-muted text-muted-foreground",
 } as const
 
-export type StatTone = keyof typeof statTones
+type StatTone = keyof typeof statTones
 
 export function BackToHomeButton({ className }: { className?: string }) {
   return (

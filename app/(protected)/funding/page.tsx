@@ -10,6 +10,8 @@ export const metadata: Metadata = {
     "Support LifeDrop's blood donation community and view verified successful funding contributions.",
 }
 
+export const dynamic = "force-dynamic"
+
 export default async function FundingRoutePage({
   searchParams,
 }: {

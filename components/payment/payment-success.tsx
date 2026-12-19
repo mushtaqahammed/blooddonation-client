@@ -109,6 +109,7 @@ export function PaymentSuccess() {
   const [isLoading, setIsLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [reloadToken, setReloadToken] = React.useState(0)
+  const pendingRefreshCount = React.useRef(0)
 
   React.useEffect(() => {
     if (!sessionId) {
@@ -166,6 +167,24 @@ export function PaymentSuccess() {
 
     return () => controller.abort()
   }, [sessionId, reloadToken])
+
+  React.useEffect(() => {
+    if (payment?.status !== "pending") {
+      pendingRefreshCount.current = 0
+      return
+    }
+
+    if (pendingRefreshCount.current >= 5) {
+      return
+    }
+
+    const timer = window.setTimeout(() => {
+      pendingRefreshCount.current += 1
+      setReloadToken((token) => token + 1)
+    }, 4000)
+
+    return () => window.clearTimeout(timer)
+  }, [payment?.status, reloadToken])
 
   const isPaid = payment?.status === "paid"
   const isPending = payment?.status === "pending"

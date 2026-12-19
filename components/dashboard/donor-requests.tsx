@@ -66,7 +66,7 @@ function buildDetailsHref(basePath?: string) {
 const actionButtonClass =
   "inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500 disabled:cursor-not-allowed disabled:opacity-60"
 
-export function DonorRequestsTable({
+function DonorRequestsTable({
   requests,
   busyId,
   onStatusChange,

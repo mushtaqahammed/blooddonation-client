@@ -2,7 +2,7 @@ import { UserRound } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-export type AvatarUser = {
+type AvatarUser = {
   name?: string | null
   email?: string | null
   image?: string | null
