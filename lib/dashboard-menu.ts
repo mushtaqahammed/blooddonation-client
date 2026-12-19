@@ -1,5 +1,6 @@
 import {
   ClipboardList,
+  CreditCard,
   Droplets,
   FilePlus2,
   HandCoins,
@@ -47,6 +48,11 @@ export const menuItemsByRole: Record<
       url: "/dashboard/admin/funding",
       icon: HandCoins,
     },
+    {
+      name: "Payments",
+      url: "/payment",
+      icon: CreditCard,
+    },
   ],
   donor: [
     {
@@ -69,6 +75,11 @@ export const menuItemsByRole: Record<
       url: "/dashboard/donor/create-donation-request",
       icon: FilePlus2,
     },
+    {
+      name: "Payments",
+      url: "/payment",
+      icon: CreditCard,
+    },
   ],
   volunteer: [
     {
@@ -90,6 +101,11 @@ export const menuItemsByRole: Record<
       name: "Funding",
       url: "/dashboard/volunteer/funding",
       icon: HandCoins,
+    },
+    {
+      name: "Payments",
+      url: "/payment",
+      icon: CreditCard,
     },
   ],
 }

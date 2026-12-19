@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server"
 
 import { AUTH_COOKIE_NAME } from "@/lib/api"
 
-const protectedRoutes = ["/dashboard", "/profile", "/funding"]
+const protectedRoutes = ["/dashboard", "/profile", "/funding", "/payment"]
 
 function isProtectedRoute(pathname: string) {
   return protectedRoutes.some(
@@ -23,5 +23,10 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/dashboard/:path*", "/profile/:path*", "/funding/:path*"],
+  matcher: [
+    "/dashboard/:path*",
+    "/profile/:path*",
+    "/funding/:path*",
+    "/payment/:path*",
+  ],
 }
