@@ -63,7 +63,7 @@ export function HomeHero() {
             />
           </Link>
           <Link
-            href="/donation-requests"
+            href="/find-donors"
             className={cn(
               buttonVariants({ variant: "outline", size: "lg" }),
               "h-12 w-full justify-center gap-2 rounded-full border-border bg-background/80 px-6 text-sm font-semibold shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus-visible:ring-red-500/40 sm:w-auto dark:hover:border-red-900/60 dark:hover:bg-red-950/30 dark:hover:text-red-300"

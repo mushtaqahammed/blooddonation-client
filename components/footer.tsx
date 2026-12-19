@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils"
 
 const quickLinks = [
   { label: "Home", href: "/" },
+  { label: "Find Donors", href: "/find-donors" },
   { label: "Donation Requests", href: "/donation-requests" },
   { label: "How It Works", href: "/#how-it-works" },
   { label: "Sign In", href: "/sign-in" },
@@ -21,6 +22,7 @@ const quickLinks = [
 ] as const
 
 const resourceLinks = [
+  { label: "Find Blood Donors", href: "/find-donors" },
   { label: "Find Donation Requests", href: "/donation-requests" },
   { label: "Become a Donor", href: "/sign-up" },
   { label: "Volunteer With Us", href: "/sign-up" },

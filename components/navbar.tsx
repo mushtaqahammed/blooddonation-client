@@ -99,6 +99,7 @@ export function Navbar({
               aria-label="Main navigation"
               className="flex items-center gap-0.5 lg:gap-1"
             >
+              <DesktopNavLink href="/find-donors" label="Find Donors" />
               <DesktopNavLink href="/donation-requests" label="Donation Requests" />
               {isLoggedIn && roleLinks.canViewFunding ? (
                 <DesktopNavLink href={roleLinks.fundingHref} label="Funding" />
@@ -385,6 +386,11 @@ function MobileMenu({
           ) : null}
 
           <div className="space-y-1">
+            <MobileNavLink
+              href="/find-donors"
+              label="Find Donors"
+              onClick={closeMenu}
+            />
             <MobileNavLink
               href="/donation-requests"
               label="Donation Requests"
