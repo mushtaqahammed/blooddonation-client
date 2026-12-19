@@ -25,6 +25,7 @@ import {
 } from "@/components/dashboard/ui"
 import { Button } from "@/components/ui/button"
 import { apiFetch } from "@/lib/api-client"
+import type { FundingSummary } from "@/lib/funding"
 import {
   formatCurrency,
   formatDate,
@@ -229,6 +230,7 @@ function FundingForm({
 export function FundingManager({ role }: { role: "admin" | "volunteer" }) {
   const router = useRouter()
   const [records, setRecords] = React.useState<FundingRecord[]>([])
+  const [summary, setSummary] = React.useState<FundingSummary | null>(null)
   const [isLoading, setIsLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
   const [feedback, setFeedback] = React.useState<FeedbackMessage | null>(null)
@@ -256,7 +258,7 @@ export function FundingManager({ role }: { role: "admin" | "volunteer" }) {
           cache: "no-store",
         })
         const payload = (await response.json().catch(() => null)) as
-          | { funding?: FundingRecord[]; error?: string }
+          | { funding?: FundingRecord[]; summary?: FundingSummary; error?: string }
           | null
 
         if (!response.ok) {
@@ -264,6 +266,7 @@ export function FundingManager({ role }: { role: "admin" | "volunteer" }) {
         }
 
         setRecords(payload?.funding ?? [])
+        setSummary(payload?.summary ?? null)
       } catch (loadError) {
         if (controller.signal.aborted) {
           return
@@ -285,7 +288,11 @@ export function FundingManager({ role }: { role: "admin" | "volunteer" }) {
     return () => controller.abort()
   }, [reloadToken])
 
-  const totalFunding = records.reduce((sum, record) => sum + record.amount, 0)
+  const manualFunding = records.reduce((sum, record) => sum + record.amount, 0)
+  const totalFunding = summary ? summary.totalFunding : manualFunding
+  const totalFundingRecords = summary
+    ? summary.totalFundingRecords
+    : records.length
 
   async function handleSubmit(values: {
     title: string
@@ -331,6 +338,7 @@ export function FundingManager({ role }: { role: "admin" | "volunteer" }) {
         ? "Funding record updated successfully."
         : "Funding record added successfully.",
     })
+    setReloadToken((token) => token + 1)
     router.refresh()
     return null
   }
@@ -364,6 +372,7 @@ export function FundingManager({ role }: { role: "admin" | "volunteer" }) {
         tone: "success",
         message: "Funding record deleted successfully.",
       })
+      setReloadToken((token) => token + 1)
       router.refresh()
     } catch (deleteRequestError) {
       const message =
@@ -416,14 +425,22 @@ export function FundingManager({ role }: { role: "admin" | "volunteer" }) {
         <StatCard
           label="Total Funding"
           value={formatCurrency(totalFunding)}
-          hint="Sum of all recorded funding"
+          hint="Verified online gifts plus recorded funding"
           icon={HandCoins}
           tone="emerald"
         />
         <StatCard
           label="Funding Records"
-          value={records.length}
-          hint="Contributions recorded by admins"
+          value={totalFundingRecords}
+          hint={
+            summary
+              ? `${summary.verifiedOnlineTransactions} verified online ${
+                  summary.verifiedOnlineTransactions === 1
+                    ? "contribution"
+                    : "contributions"
+                }`
+              : "Contributions recorded by admins"
+          }
           icon={CircleDollarSign}
           tone="red"
         />
@@ -432,12 +449,12 @@ export function FundingManager({ role }: { role: "admin" | "volunteer" }) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-base font-semibold text-foreground">
-            Funding records
+            Manual funding records
           </h2>
           <p className="mt-0.5 text-sm text-muted-foreground">
             {isAdmin
-              ? "Add, edit, or remove funding information."
-              : "Read-only view of funding information managed by admins."}
+              ? "Add, edit, or remove admin-recorded funding. Verified online gifts are counted in the totals above."
+              : "Read-only view of funding records managed by admins. Verified online gifts are counted in the totals above."}
           </p>
         </div>
         {isAdmin ? (

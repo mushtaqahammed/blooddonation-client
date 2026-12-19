@@ -79,7 +79,7 @@ export function isUrgencyLevel(value: unknown): value is UrgencyLevel {
 
 export function formatCurrency(amount: number) {
   return `৳${new Intl.NumberFormat("en-US", {
-    maximumFractionDigits: 0,
+    maximumFractionDigits: 2,
   }).format(amount)}`
 }
 

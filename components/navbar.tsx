@@ -38,8 +38,8 @@ function getRoleLinks(user: NavbarUser | null) {
     role,
     dashboardHref: role ? `/dashboard/${role}` : "/dashboard",
     profileHref: role ? `/dashboard/${role}/profile` : "/dashboard",
-    canViewFunding: role === "admin" || role === "volunteer",
-    fundingHref: role ? `/dashboard/${role}/funding` : "/dashboard",
+    canViewFunding: role !== null,
+    fundingHref: "/funding",
   }
 }
 

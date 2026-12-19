@@ -104,6 +104,7 @@ function PaymentDetails({ payment }: { payment: PaymentRecord }) {
 export function PaymentSuccess() {
   const searchParams = useSearchParams()
   const sessionId = searchParams.get("session_id")?.trim() ?? ""
+  const fromFunding = searchParams.get("from") === "funding"
   const [payment, setPayment] = React.useState<PaymentRecord | null>(null)
   const [isLoading, setIsLoading] = React.useState(true)
   const [error, setError] = React.useState<string | null>(null)
@@ -216,14 +217,14 @@ export function PaymentSuccess() {
                   </button>
                 ) : null}
                 <Link
-                  href="/payment"
+                  href={fromFunding ? "/funding" : "/payment"}
                   className={cn(
                     buttonVariants({ variant: "outline", size: "lg" }),
                     "h-11 gap-2 rounded-full px-6 text-sm font-semibold hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus-visible:ring-red-500/40 dark:hover:border-red-900/60 dark:hover:bg-red-950/30 dark:hover:text-red-300"
                   )}
                 >
                   <ArrowLeft className="size-4" aria-hidden="true" />
-                  Back to Payment
+                  {fromFunding ? "Back to Funding" : "Back to Payment"}
                 </Link>
               </div>
             </div>
@@ -259,14 +260,17 @@ export function PaymentSuccess() {
                     <CheckCircle2 className="size-8" aria-hidden="true" />
                   </span>
                   <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-emerald-50/90">
-                    Payment confirmed
+                    {fromFunding ? "Funding confirmed" : "Payment confirmed"}
                   </p>
                   <h1 className="mt-1.5 text-2xl font-bold tracking-tight sm:text-3xl">
-                    Thank you for supporting LifeDrop
+                    {fromFunding
+                      ? "Thank you for funding LifeDrop"
+                      : "Thank you for supporting LifeDrop"}
                   </h1>
                   <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-emerald-50/90">
-                    Your payment was completed and verified by our server. A
-                    record has been added to your payment history.
+                    {fromFunding
+                      ? "Your funding contribution was completed and verified by our server. It has been added to the verified funding total."
+                      : "Your payment was completed and verified by our server. A record has been added to your payment history."}
                   </p>
                 </div>
               </div>
@@ -281,14 +285,14 @@ export function PaymentSuccess() {
 
                 <div className="mt-6 flex flex-col-reverse items-center justify-center gap-3 sm:flex-row">
                   <Link
-                    href="/payment#payment-history"
+                    href={fromFunding ? "/funding?payment=success" : "/payment#payment-history"}
                     className={cn(
                       buttonVariants({ variant: "outline", size: "lg" }),
                       "h-11 gap-2 rounded-full px-6 text-sm font-semibold hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus-visible:ring-red-500/40 dark:hover:border-red-900/60 dark:hover:bg-red-950/30 dark:hover:text-red-300"
                     )}
                   >
                     <ArrowLeft className="size-4" aria-hidden="true" />
-                    View payment history
+                    {fromFunding ? "Back to Funding" : "View payment history"}
                   </Link>
                   <Link
                     href="/"
@@ -322,14 +326,14 @@ export function PaymentSuccess() {
 
               <div className="mt-6 flex flex-col-reverse items-center justify-center gap-3 sm:flex-row">
                 <Link
-                  href="/payment"
+                  href={fromFunding ? "/funding" : "/payment"}
                   className={cn(
                     buttonVariants({ variant: "outline", size: "lg" }),
                     "h-11 gap-2 rounded-full px-6 text-sm font-semibold hover:border-red-200 hover:bg-red-50 hover:text-red-700 focus-visible:ring-red-500/40 dark:hover:border-red-900/60 dark:hover:bg-red-950/30 dark:hover:text-red-300"
                   )}
                 >
                   <ArrowLeft className="size-4" aria-hidden="true" />
-                  Back to Payment
+                  {fromFunding ? "Back to Funding" : "Back to Payment"}
                 </Link>
                 <button
                   type="button"
@@ -380,7 +384,7 @@ export function PaymentSuccess() {
                   Back to Home
                 </Link>
                 <Link
-                  href="/payment"
+                  href={fromFunding ? "/funding" : "/payment"}
                   className={cn(
                     buttonVariants({ size: "lg" }),
                     "h-11 gap-2 rounded-full bg-red-600 px-6 text-sm font-semibold text-white shadow-sm shadow-red-600/20 hover:bg-red-700 focus-visible:ring-red-500/40"
